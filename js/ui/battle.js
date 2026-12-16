@@ -1,7 +1,7 @@
 // Tela de batalha: desenha o campo, as feras, as caixas de informação e os menus, e reproduz em ordem os
 // acontecimentos que o motor (js/battle/engine.js) devolve — textos com máquina de escrever, barras animadas,
 // efeitos de cada elemento, captura com a Orbe, subida de nível e, no fim, as evoluções.
-import { Battle } from '../battle/engine.js';
+import { Battle, captureRoll } from '../battle/engine.js';
 import { SPECIES } from '../data/species.js';
 import { MOVES } from '../data/moves.js';
 import { ITEMS } from '../data/items.js';
@@ -537,8 +537,9 @@ class BattleScreen {
 
   async finish() {
     const { game } = this;
-    const result = this.battle.over;
+    let result = this.battle.over;
     this.clearMenus();
+    if (result === 'win' && this.kind === 'wild' && (await this.faintedCapture())) result = 'caught';
     if (result === 'win' && this.trainer && this.trainer.prize) game.state.money = (game.state.money || 0) + this.trainer.prize;
     if (result === 'caught' && this.battle.caught) await this.deliverCaught(this.battle.caught);
     if (result !== 'lose') {
@@ -549,6 +550,52 @@ class BattleScreen {
     this.root.classList.add('closing');
     await wait(320);
     return result;
+  }
+
+  /** Fera selvagem desmaiada: dá para tentar capturar com uma Orbe (ela está fraquinha, então é mais fácil). */
+  async faintedCapture() {
+    const mon = this.battle.emon;
+    if (!mon) return false;
+    const bag = this.game.state.bag || {};
+    const name = SPECIES[mon.species].name;
+    let asked = false;
+    for (;;) {
+      const orbs = ['orbe', 'orbegrande', 'orbemestre'].filter((id) => (bag[id] || 0) > 0 && ITEMS[id]);
+      if (!orbs.length) {
+        if (asked) await this.say('Acabaram as Orbes…');
+        return false;
+      }
+      const q = asked ? `Tentar de novo com outra Orbe?` : `${name} desmaiou. Quer tentar capturar com uma Orbe?`;
+      if (!(await this.askYesNo(q))) return false;
+      asked = true;
+      let id = orbs[0];
+      if (orbs.length > 1) {
+        this.showText('Qual Orbe?');
+        this.textBox.classList.add('with-pick');
+        const i = await this.pickList(orbs.map((o) => ({ html: `${esc(ITEMS[o].name)} ×${bag[o]}` })), { cls: 'yesno' });
+        this.textBox.classList.remove('with-pick');
+        if (i == null || i < 0) return false;
+        id = orbs[i];
+      }
+      bag[id] -= 1;
+      if (bag[id] <= 0) delete bag[id];
+      mon.hp = 1;
+      mon.status = null;
+      const r = captureRoll(mon, ITEMS[id].bonus);
+      const wrap = this.monEl.enemy;
+      wrap.classList.remove('gone');
+      this.sprite.enemy.style.transform = '';
+      this.sprite.enemy.style.opacity = '';
+      await this.say(`Você lançou ${ITEMS[id].name === 'Orbe' ? 'uma Orbe' : `uma ${ITEMS[id].name}`}!`);
+      await this.captureAnim(r.shakes, r.success);
+      if (r.success) {
+        await this.say(`Pronto! ${name} foi capturado!`);
+        this.battle.caught = mon; // finish() entrega a fera (apelido + time)
+        return true;
+      }
+      await this.say(['Ah, não! Escapou da Orbe!', 'Quase! Foi por pouco!', 'Ele se soltou da Orbe!'][Math.min(2, r.shakes)]);
+      wrap.classList.add('gone');
+    }
   }
 
   async deliverCaught(mon) {
