@@ -5,6 +5,7 @@ import { creatureSVG } from '../art/creatures.js';
 import { MAPS } from './maps.js';
 import { Input } from '../engine/input.js';
 import { Audio } from '../engine/audio.js';
+import { currentObjective, arrowTarget } from '../data/guide.js';
 
 export const VW = 15;
 export const VH = 11;
@@ -439,6 +440,88 @@ export class World {
       ctx.fillStyle = this.map.tint;
       ctx.fillRect(0, 0, W, H);
     }
+    this.drawGuide(cx, cy);
+  }
+
+  /** Alvo da seta de objetivo (recalculado algumas vezes por segundo). */
+  guideTarget() {
+    const p = this.player;
+    const key = `${this.map.id}:${p.x},${p.y}`;
+    if (this._gKey === key && this.time - (this._gT || 0) < 0.5) return this._g;
+    this._gKey = key;
+    this._gT = this.time;
+    try {
+      const obj = currentObjective(this.st);
+      this._g = arrowTarget(obj, this.map.id, p.x, p.y, (id) => this.npcs.find((n) => n.id === id));
+    } catch {
+      this._g = null;
+    }
+    return this._g;
+  }
+
+  drawGuide(cx, cy) {
+    const o = this.st && this.st.options;
+    if (o && o.guide === false) return;
+    if (this.g.lock > 0) return;
+    const t = this.guideTarget();
+    if (!t) return;
+    const p = this.player;
+    if (t.kind === 'goal' && Math.abs(t.x - p.x) + Math.abs(t.y - p.y) <= 1) return;
+    const ctx = this.ctx;
+    const W = VW * TS;
+    const H = VH * TS;
+    const bob = Math.sin(this.time * 6) * 2;
+    // centro do alvo na tela
+    const tx = t.x * TS - cx + TS / 2;
+    const ty = t.y * TS - cy + TS / 2;
+    const onScreen = tx > 4 && tx < W - 4 && ty > 4 && ty < H - 4;
+    let x;
+    let y;
+    let ang;
+    if (onScreen) {
+      const SIDE_ANG = { n: -Math.PI / 2, s: Math.PI / 2, w: Math.PI, e: 0 };
+      if (t.side) {
+        ang = SIDE_ANG[t.side];
+        x = tx - Math.cos(ang) * (2 - bob);
+        y = ty - Math.sin(ang) * (2 - bob);
+      } else {
+        ang = Math.PI / 2; // apontando para baixo, em cima do alvo
+        x = tx;
+        y = ty - TS - 2 + bob;
+      }
+    } else {
+      const px = p.px - cx + TS / 2;
+      const py = p.py - cy + TS / 2;
+      ang = Math.atan2(ty - py, tx - px);
+      const m = 11;
+      // até onde a reta do jogador ao alvo vai antes de sair da tela
+      const dx = Math.cos(ang);
+      const dy = Math.sin(ang);
+      const kx = dx > 0 ? (W - m - px) / dx : dx < 0 ? (m - px) / dx : Infinity;
+      const ky = dy > 0 ? (H - m - py) / dy : dy < 0 ? (m - py) / dy : Infinity;
+      const k = Math.min(kx, ky);
+      x = px + dx * k - dx * bob;
+      y = py + dy * k - dy * bob;
+    }
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(6, 0);
+    ctx.lineTo(-2, -6);
+    ctx.lineTo(-2, -2.5);
+    ctx.lineTo(-7, -2.5);
+    ctx.lineTo(-7, 2.5);
+    ctx.lineTo(-2, 2.5);
+    ctx.lineTo(-2, 6);
+    ctx.closePath();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#3b1d06';
+    ctx.stroke();
+    ctx.fillStyle = t.kind === 'goal' ? '#facc15' : '#fb923c';
+    ctx.fill();
+    ctx.restore();
   }
 
   drawEntity(e, cx, cy) {

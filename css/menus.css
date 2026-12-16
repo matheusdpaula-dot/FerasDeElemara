@@ -487,3 +487,18 @@
 .m-mc-types { display: flex; gap: 0.8cqw; flex-wrap: wrap; }
 .m-mc-types .el-badge.m-el { font-size: 2.9cqw; }
 .m-mc-info p { margin: 0.6cqw 0 0; font-size: 3.4cqw; line-height: 1.3; font-weight: 650; }
+
+/* ---------------------------------------------------------------- Guia das missões */
+.m-qrow .m-qmark.m-qstar { background: #fb923c; color: #fff; }
+.m-qmain .lbl { font-weight: 900; }
+.m-qst.m-qtrack { background: #fed7aa; color: #9a3412; }
+.m-quests .m-qdesc { max-height: 48cqw; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.m-gtitle { margin: 1.4cqw 0 0.4cqw; font-weight: 900; font-size: 3cqw; color: #5b4b6e; }
+.m-gnow { margin: 0.6cqw 0; font-weight: 800; color: #9a3412; }
+.m-guide { list-style: none; margin: 0.6cqw 0 0; padding: 0; display: grid; gap: 0.9cqw; }
+.m-guide li { display: flex; gap: 1.4cqw; align-items: flex-start; font-size: 3cqw; line-height: 1.3; color: #9a8fa6; }
+.m-guide li.ok { color: #7a6f86; text-decoration: line-through; text-decoration-color: rgba(122, 111, 134, 0.5); }
+.m-guide li.cur { color: var(--ink, #2a2238); font-weight: 800; }
+.m-guide .m-gmark { flex: none; width: 3.6cqw; text-align: center; font-weight: 900; }
+.m-guide li.ok .m-gmark { color: #22c55e; }
+.m-guide li.cur .m-gmark { color: #ea580c; }

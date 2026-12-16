@@ -1,7 +1,7 @@
 // Salvamento no próprio aparelho (localStorage).
 const KEY = 'feras-de-elemara-save-v1';
 
-export function newState(name = 'Ash') {
+export function newState(name = 'Kai') {
   return {
     v: 1,
     name,
@@ -26,7 +26,7 @@ export function newState(name = 'Ash') {
     time: 0,
     steps: 0,
     created: Date.now(),
-    options: { textSpeed: 2, music: true, sfx: true },
+    options: { textSpeed: 2, music: true, sfx: true, guide: true },
   };
 }
 

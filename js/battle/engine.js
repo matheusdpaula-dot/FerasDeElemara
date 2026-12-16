@@ -441,7 +441,7 @@ export class Battle {
     const item = ITEMS[action.item];
     if (!item) return;
     if (item.kind === 'orb') {
-      ev.push({ t: 'msg', text: `Você lançou um ${item.name}!` });
+      ev.push({ t: 'msg', text: `Você lançou uma ${item.name}!` });
       const r = captureRoll(this.emon, item.bonus, this.rng);
       ev.push({ t: 'capture', shakes: r.shakes, success: r.success });
       if (r.success) {

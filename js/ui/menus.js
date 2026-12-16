@@ -5,6 +5,7 @@ import { MOVES } from '../data/moves.js';
 import { ITEMS, SHOP_STOCK } from '../data/items.js';
 import { ELEMENTS } from '../data/elements.js';
 import { QUESTS } from '../data/quests.js';
+import { questSteps, mainSteps, mainObjective, currentObjective } from '../data/guide.js';
 import { calcStats, maxHp, monName, healMon, xpForLevel, STATUS_SHORT, STATUS_NAMES, MAX_LEVEL } from '../battle/mon.js';
 import { creatureSVG } from '../art/creatures.js';
 import { characterSheet, frameRect } from '../art/sprites.js';
@@ -761,7 +762,7 @@ export function openQuests(game) {
     const known = Object.keys(QUESTS).filter((id) => qs[id]);
     const extra = Object.keys(qs).filter((id) => !QUESTS[id]);
     const all = [...known, ...extra];
-    return [...all.filter((id) => qs[id] !== 'feita'), ...all.filter((id) => qs[id] === 'feita')];
+    return ['principal', ...all.filter((id) => qs[id] !== 'feita'), ...all.filter((id) => qs[id] === 'feita')];
   };
   let list = [];
   const progress = (id) => {
@@ -777,30 +778,89 @@ export function openQuests(game) {
     if (id === 'q_lendas') return `Lendas: ${['terravox', 'voltempest', 'solarion', 'abismara'].filter((f) => st.flags[f]).length}/4`;
     return '';
   };
+  const tracked = () => {
+    const o = currentObjective(st);
+    return o ? o.quest : null;
+  };
+  const stepList = (steps, { showAll = true } = {}) => {
+    let cur = false;
+    const li = steps
+      .map((s) => {
+        const done = s.done(st);
+        let cls = done ? 'ok' : '';
+        let mark = done ? '✔' : '○';
+        if (!done && !cur) {
+          cur = true;
+          cls = 'cur';
+          mark = '▶';
+        } else if (!done && !showAll) return '';
+        return `<li class="${cls}"><span class="m-gmark">${mark}</span><span>${esc(s.text)}</span></li>`;
+      })
+      .join('');
+    return `<ol class="m-guide">${li}</ol>`;
+  };
   return listScreen({
     cls: 'm-quests',
     title: 'Missões',
     layout: 'stack',
+    hint: 'A: seguir com a seta · B: voltar',
     extra: () => {
       const all = Object.values(qs);
       return `${all.filter((v) => v !== 'feita').length} ativas · ${all.filter((v) => v === 'feita').length} feitas`;
     },
     rows: () => {
       list = ids();
+      const tr = tracked();
       return list.map((id) => {
+        if (id === 'principal') {
+          const fim = !mainObjective(st);
+          return { html: `<span class="m-qmark m-qstar">★</span><span class="lbl">Jornada principal</span>${tr === 'principal' ? '<span class="right m-qst m-qtrack">➜ Seta</span>' : `<span class="right m-qst ${fim ? 'feita' : 'ativa'}">${fim ? 'Feita' : 'Ativa'}</span>`}`, cls: 'm-qrow m-qmain' };
+        }
         const q = QUESTS[id] || { title: id };
         const done = qs[id] === 'feita';
-        return { html: `<span class="m-qmark">${done ? '✔' : '!'}</span><span class="lbl">${esc(q.title)}</span><span class="right m-qst ${done ? 'feita' : 'ativa'}">${done ? 'Feita' : 'Ativa'}</span>`, cls: `m-qrow ${done ? 'feita' : ''}` };
+        const tag = !done && tr === id ? '<span class="right m-qst m-qtrack">➜ Seta</span>' : `<span class="right m-qst ${done ? 'feita' : 'ativa'}">${done ? 'Feita' : 'Ativa'}</span>`;
+        return { html: `<span class="m-qmark">${done ? '✔' : '!'}</span><span class="lbl">${esc(q.title)}</span>${tag}`, cls: `m-qrow ${done ? 'feita' : ''}` };
       });
     },
-    empty: () => 'Nenhuma missão ainda. Converse com as pessoas de Elemara!',
     detail: (i) => {
       const id = list[i];
       if (!id) return '';
+      if (id === 'principal') {
+        const obj = mainObjective(st);
+        if (!obj) return `<div class="m-desc m-qdesc"><div><b>Jornada principal</b><p>Você venceu a Torre e encontrou as quatro lendas. Elemara é sua! Continue completando o Bestiário.</p></div></div>`;
+        const ms = mainSteps(st);
+        const body = ms.index >= ms.total ? stepList([obj]) : stepList(ms.steps);
+        return `<div class="m-desc m-qdesc"><div><b>Jornada principal</b> <small>· ${Math.min(ms.index, ms.total)}/${ms.total} etapas</small><p class="m-gnow">Agora: ${esc(obj.where)}</p>${body}</div></div>`;
+      }
       const q = QUESTS[id] || { title: id, desc: '', done: '' };
       const done = qs[id] === 'feita';
       const pr = progress(id);
-      return `<div class="m-desc m-qdesc"><div><b>${esc(q.title)}</b><p>${esc(done ? q.done : q.desc)}</p>${pr ? `<small>${pr}</small>` : ''}</div></div>`;
+      const steps = questSteps(id, st);
+      const guide = steps.length ? `<p class="m-gtitle">${done ? 'Como foi:' : 'Como fazer:'}</p>${stepList(steps)}` : '';
+      return `<div class="m-desc m-qdesc"><div><b>${esc(q.title)}</b><p>${esc(done ? q.done : q.desc)}</p>${pr ? `<small>${pr}</small>` : ''}${guide}</div></div>`;
+    },
+    onPick: (i, tab, api) => {
+      const id = list[i];
+      if (!id) return;
+      if (id !== 'principal' && qs[id] === 'feita') {
+        Audio.sfx('bump');
+        toast('Essa missão já está feita!');
+        return;
+      }
+      if (id !== 'principal') {
+        const step = questSteps(id, st).find((s) => !s.done(st));
+        if (!step || !step.target) {
+          Audio.sfx('bump');
+          toast(id === 'q_bestiario' ? 'Capture mais feras primeiro!' : 'Siga a jornada principal para avançar nesta missão.');
+          return;
+        }
+      }
+      st.track = id;
+      if (st.options) st.options.guide = true;
+      if (game.world) game.world._gKey = null;
+      Audio.sfx('select');
+      toast(id === 'principal' ? 'A seta vai seguir a jornada principal.' : `A seta vai seguir: ${(QUESTS[id] || {}).title || id}`);
+      api.render();
     },
   }).then(() => null);
 }
@@ -909,12 +969,14 @@ export function openOptions(game) {
     { key: 'textSpeed', label: 'Velocidade do texto' },
     { key: 'music', label: 'Música' },
     { key: 'sfx', label: 'Efeitos sonoros' },
+    { key: 'guide', label: 'Seta de objetivo' },
     { key: 'done', label: 'Pronto' },
   ];
   const val = (k) => {
     if (k === 'textSpeed') return `<span class="m-opt"><b class="m-optarrow" data-act="dec">◀</b>${SPEEDS[o.textSpeed]}<b class="m-optarrow" data-act="inc">▶</b></span>`;
     if (k === 'music') return `<span class="m-opt m-tog ${o.music ? 'on' : ''}">${o.music ? 'Ligada' : 'Desligada'}</span>`;
     if (k === 'sfx') return `<span class="m-opt m-tog ${o.sfx ? 'on' : ''}">${o.sfx ? 'Ligados' : 'Desligados'}</span>`;
+    if (k === 'guide') return `<span class="m-opt m-tog ${o.guide !== false ? 'on' : ''}">${o.guide !== false ? 'Ligada' : 'Desligada'}</span>`;
     return '';
   };
   const apply = () => {
@@ -925,6 +987,7 @@ export function openOptions(game) {
   const change = (k, d) => {
     if (k === 'textSpeed') o.textSpeed = Math.max(1, Math.min(3, o.textSpeed + d));
     else if (k === 'music' || k === 'sfx') o[k] = !o[k];
+    else if (k === 'guide') o.guide = o.guide === false;
     else return;
     apply();
     Audio.sfx('select');
@@ -941,6 +1004,7 @@ export function openOptions(game) {
         textSpeed: 'Quanto mais rápido, menos espera entre as letras das falas.',
         music: 'Liga ou desliga as músicas do jogo.',
         sfx: 'Liga ou desliga os sons de botões, golpes e passos.',
+        guide: 'Mostra uma seta no mapa apontando para o próximo objetivo (e para a saída certa).',
         done: 'Volta para o menu.',
       }[k];
       return `<div class="m-desc"><div><p>${t}</p></div></div>`;
@@ -961,6 +1025,7 @@ export function openOptions(game) {
       const k = rows[i].key;
       if (k === 'done') return api.finish(null);
       if (k === 'textSpeed') o.textSpeed = (o.textSpeed % 3) + 1;
+      else if (k === 'guide') o.guide = o.guide === false;
       else o[k] = !o[k];
       apply();
       api.render();
