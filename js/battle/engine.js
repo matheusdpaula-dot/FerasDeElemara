@@ -13,7 +13,8 @@ const stageMult = (n) => (n >= 0 ? (2 + n) / 2 : 2 / (2 - n));
 const freshStages = () => ({ atk: 0, def: 0, esp: 0, vel: 0 });
 
 export class Battle {
-  constructor({ party, enemy, kind = 'wild', trainer = null, rng = Math.random }) {
+  constructor({ party, enemy, kind = 'wild', trainer = null, rng = Math.random, xpShare = false }) {
+    this.xpShare = xpShare;
     this.party = party;
     this.enemy = enemy;
     this.kind = kind;
@@ -399,12 +400,14 @@ export class Battle {
     const alive = [...this.participants].map((uid) => this.party.find((m) => m.uid === uid)).filter((m) => m && m.hp > 0);
     if (!alive.length) return;
     const sp = SPECIES[enemyMon.species];
-    const base = (sp.xp * enemyMon.level) / 7 * (this.kind === 'trainer' ? 1.5 : 1);
+    const base = ((sp.xp * enemyMon.level) / 5) * (this.kind === 'trainer' ? 1.5 : 1);
     const each = Math.max(1, Math.floor(base / alive.length));
-    for (const m of alive) {
-      const res = gainXp(m, each);
-      ev.push({ t: 'xp', uid: m.uid, gained: each, level: m.level, xp: m.xp });
-      ev.push({ t: 'msg', text: `${monName(m)} ganhou ${each} de experiência!` });
+    const shared = this.xpShare ? this.party.filter((m) => m.hp > 0 && !alive.includes(m)) : [];
+    const gains = [...alive.map((m) => [m, each]), ...shared.map((m) => [m, Math.max(1, Math.floor(base / 2))])];
+    for (const [m, amount] of gains) {
+      const res = gainXp(m, amount);
+      ev.push({ t: 'xp', uid: m.uid, gained: amount, level: m.level, xp: m.xp });
+      ev.push({ t: 'msg', text: `${monName(m)} ganhou ${amount} de experiência!` });
       for (const r of res) {
         if (r.t === 'level') {
           ev.push({ t: 'level', uid: m.uid, level: r.level });

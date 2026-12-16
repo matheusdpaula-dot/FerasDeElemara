@@ -22,6 +22,8 @@ export const ITEMS = {
   amuleto: { name: 'Amuleto de Âmbar', kind: 'key', desc: 'Um amuleto antigo achado no deserto.' },
   lanterna: { name: 'Lanterna', kind: 'key', desc: 'Ilumina cavernas escuras.' },
   passe: { name: 'Passe da Torre', kind: 'key', desc: 'Permite entrar na Torre dos Mestres.' },
+  vara: { name: 'Vara de Pesca', kind: 'key', desc: 'Fique de frente para a água e aperte A para pescar feras aquáticas.' },
+  pena: { name: 'Pena Partilha', kind: 'key', desc: 'Com ela na bolsa, as feras que não lutaram também ganham metade da experiência.' },
 };
 
 export const SHOP_STOCK = {

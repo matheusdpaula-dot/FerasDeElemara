@@ -1,0 +1,465 @@
+// O mundo visto de cima: mapa em ladrilhos, o jogador, as pessoas, portas, grama alta e domadores.
+import { TS, LEGEND, buildAtlas, tileSource } from '../art/tiles.js';
+import { characterSheet, drawItemBall } from '../art/sprites.js';
+import { creatureSVG } from '../art/creatures.js';
+import { MAPS } from './maps.js';
+import { Input } from '../engine/input.js';
+import { Audio } from '../engine/audio.js';
+
+export const VW = 15;
+export const VH = 11;
+export const DX = { up: 0, down: 0, left: -1, right: 1 };
+export const DY = { up: -1, down: 1, left: 0, right: 0 };
+export const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
+const LETTER = { U: 'up', D: 'down', L: 'left', R: 'right' };
+const WALK = 0.24;
+const RUN = 0.13;
+
+export function pathToDirs(path) {
+  if (Array.isArray(path)) return path;
+  return String(path)
+    .replace(/\s+/g, '')
+    .split('')
+    .map((c) => LETTER[c.toUpperCase()])
+    .filter(Boolean);
+}
+
+export class World {
+  constructor(game, canvas) {
+    this.g = game;
+    this.cv = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.ctx.imageSmoothingEnabled = false;
+    this.atlas = buildAtlas();
+    this.map = null;
+    this.npcs = [];
+    this.player = null;
+    this.emotes = [];
+    this.monImgs = {};
+    this.bumpT = 0;
+    this.time = 0;
+    this.borderCache = {};
+    this.hidden = new Set();
+  }
+
+  get st() {
+    return this.g.state;
+  }
+
+  load(id, x, y, dir = 'down') {
+    const m = MAPS[id];
+    if (!m) throw new Error(`mapa desconhecido: ${id}`);
+    this.map = m;
+    this.player = { x, y, px: x * TS, py: y * TS, dir, moving: false, t: 0, alt: false, hop: 0, turnT: 0, look: 'player' };
+    this.npcs = [];
+    this.hidden = new Set();
+    this.refreshNpcs();
+  }
+
+  /** Acrescenta/retira pessoas conforme as condições (if) depois que a história muda. */
+  refreshNpcs() {
+    if (!this.map) return;
+    const want = (this.map.npcs || []).filter((n) => this.g.check(n.if) && !this.hidden.has(n.id));
+    const keep = this.npcs.filter((n) => want.includes(n.def));
+    for (const def of want) {
+      if (keep.some((n) => n.def === def)) continue;
+      keep.push({
+        def,
+        id: def.id,
+        name: def.name,
+        shop: def.shop,
+        arg: def.arg,
+        x: def.x,
+        y: def.y,
+        px: def.x * TS,
+        py: def.y * TS,
+        dir: def.dir || 'down',
+        look: def.look,
+        moving: false,
+        t: 0,
+        alt: false,
+        fx: def.x,
+        fy: def.y,
+        home: { x: def.x, y: def.y },
+        wait: 1 + Math.random() * 3,
+        hop: 0,
+      });
+    }
+    this.npcs = keep;
+  }
+
+  npc(id) {
+    return this.npcs.find((n) => n.id === id) || null;
+  }
+
+  inBounds(x, y) {
+    return x >= 0 && y >= 0 && x < this.map.w && y < this.map.h;
+  }
+  charAt(x, y) {
+    return this.inBounds(x, y) ? this.map.rows[y][x] : null;
+  }
+  occupied(x, y, except) {
+    if (this.player && except !== this.player && ((this.player.x === x && this.player.y === y) || (this.player.moving && this.player.fx === x && this.player.fy === y))) return true;
+    return this.npcs.some((n) => n !== except && ((n.x === x && n.y === y) || (n.moving && n.fx === x && n.fy === y)));
+  }
+  walkable(x, y, who) {
+    const ch = this.charAt(x, y);
+    if (ch == null) return false;
+    const def = LEGEND[ch];
+    if (!def || !def.walk) return false;
+    if ((this.map.items || []).some((it) => !it.hidden && !this.st.taken[it.id] && it.x === x && it.y === y)) return false;
+    return !this.occupied(x, y, who);
+  }
+
+  // --------------------------------------------------------------------------------- movimento
+
+  update(dt) {
+    this.time += dt;
+    const p = this.player;
+    if (!p) return;
+    this.bumpT = Math.max(0, this.bumpT - dt);
+    for (const e of this.emotes) e.t -= dt;
+    this.emotes = this.emotes.filter((e) => e.t > 0);
+    // pessoas
+    for (const n of this.npcs) this.stepEntity(n, dt);
+    if (!this.g.locked) this.updateWander(dt);
+    // jogador
+    if (p.moving) {
+      this.stepEntity(p, dt);
+      if (!p.moving) this.g.onPlayerStep();
+      return;
+    }
+    if (this.g.locked) return;
+    const d = Input.dir();
+    if (!d) {
+      p.turnT = 0;
+      return;
+    }
+    if (d !== p.dir && p.turnT <= 0 && !p.wasWalking) {
+      p.dir = d;
+      p.turnT = 0.1;
+      return;
+    }
+    if (p.turnT > 0) {
+      p.turnT -= dt;
+      if (p.turnT > 0) return;
+    }
+    this.tryMove(d, Input.isHeld('b'));
+  }
+
+  stepEntity(e, dt) {
+    if (!e.moving) {
+      e.wasWalking = false;
+      return;
+    }
+    e.t += dt / e.dur;
+    const k = Math.min(1, e.t);
+    e.px = (e.fx + (e.x - e.fx) * k) * TS;
+    e.py = (e.fy + (e.y - e.fy) * k) * TS;
+    e.hop = e.hopping ? Math.sin(k * Math.PI) * 6 : 0;
+    if (k >= 1) {
+      e.moving = false;
+      e.hopping = false;
+      e.hop = 0;
+      e.px = e.x * TS;
+      e.py = e.y * TS;
+      e.wasWalking = true;
+      if (e.done) {
+        const f = e.done;
+        e.done = null;
+        f();
+      }
+    }
+  }
+
+  startMove(e, nx, ny, dur, hop = false) {
+    e.fx = e.x;
+    e.fy = e.y;
+    e.x = nx;
+    e.y = ny;
+    e.t = 0;
+    e.dur = dur;
+    e.moving = true;
+    e.hopping = hop;
+    e.alt = !e.alt;
+  }
+
+  tryMove(d, run) {
+    const p = this.player;
+    p.dir = d;
+    const nx = p.x + DX[d];
+    const ny = p.y + DY[d];
+    if (!this.inBounds(nx, ny)) {
+      const side = d === 'up' ? 'n' : d === 'down' ? 's' : d === 'left' ? 'w' : 'e';
+      const edge = this.map.edges && this.map.edges[side];
+      if (edge) {
+        this.g.edgeWarp(side, edge, nx, ny);
+        return;
+      }
+      return this.bump();
+    }
+    const ch = this.map.rows[ny][nx];
+    const def = LEGEND[ch];
+    if (def && def.ledge) {
+      if (d === 'down' && this.walkable(nx, ny + 1, p)) {
+        Audio.sfx('jump');
+        this.startMove(p, nx, ny + 1, 0.38, true);
+        return;
+      }
+      return this.bump();
+    }
+    if (!this.walkable(nx, ny, p)) return this.bump();
+    this.startMove(p, nx, ny, run ? RUN : WALK);
+  }
+
+  bump() {
+    if (this.bumpT > 0) return;
+    this.bumpT = 0.3;
+    Audio.sfx('bump');
+  }
+
+  updateWander(dt) {
+    for (const n of this.npcs) {
+      if (n.moving || n.scripted) continue;
+      const mv = n.def.move;
+      if (!mv || mv === 'still') continue;
+      n.wait -= dt;
+      if (n.wait > 0) continue;
+      n.wait = 1.5 + Math.random() * 3;
+      if (mv === 'turn') {
+        const dirs = n.def.turns || ['down', 'left', 'right', 'up'];
+        n.dir = dirs[Math.floor(Math.random() * dirs.length)];
+        continue;
+      }
+      if (mv === 'wander') {
+        const dirs = ['up', 'down', 'left', 'right'];
+        const d = dirs[Math.floor(Math.random() * 4)];
+        n.dir = d;
+        const nx = n.x + DX[d];
+        const ny = n.y + DY[d];
+        const r = n.def.radius ?? 2;
+        if (Math.abs(nx - n.home.x) > r || Math.abs(ny - n.home.y) > r) continue;
+        if (this.walkable(nx, ny, n) && !(this.map.warps || []).some((w) => w.x === nx && w.y === ny)) this.startMove(n, nx, ny, 0.32);
+      }
+    }
+  }
+
+  /** Faz alguém andar um caminho ('UULL'). Resolve ao chegar. */
+  walk(e, path, dur = 0.26) {
+    const dirs = pathToDirs(path);
+    e.scripted = true;
+    return new Promise((resolve) => {
+      const next = () => {
+        const d = dirs.shift();
+        if (!d) {
+          e.scripted = false;
+          resolve();
+          return;
+        }
+        e.dir = d;
+        const nx = e.x + DX[d];
+        const ny = e.y + DY[d];
+        if (this.occupied(nx, ny, e)) {
+          // alguém no caminho: espera um pouco e tenta de novo (no máximo 2 s)
+          e.blocked = (e.blocked || 0) + 1;
+          if (e.blocked > 20) {
+            e.blocked = 0;
+            e.scripted = false;
+            resolve();
+            return;
+          }
+          dirs.unshift(d);
+          setTimeout(next, 100);
+          return;
+        }
+        e.blocked = 0;
+        e.done = next;
+        this.startMove(e, nx, ny, dur);
+      };
+      next();
+    });
+  }
+
+  /** Anda até ficar ao lado do alvo (para domadores que avistam o jogador). */
+  approach(e, target) {
+    const dist = Math.abs(target.x - e.x) + Math.abs(target.y - e.y);
+    return this.walk(e, Array(Math.max(0, dist - 1)).fill(e.dir));
+  }
+
+  facing(e) {
+    return { x: e.x + DX[e.dir], y: e.y + DY[e.dir] };
+  }
+
+  emote(e, kind = '!', ms = 800) {
+    this.emotes.push({ e, kind, t: ms / 1000 });
+    if (kind === '!') Audio.sfx('alert');
+    return new Promise((r) => setTimeout(r, ms));
+  }
+
+  /** Domador que enxerga o jogador em linha reta. */
+  trainerInSight() {
+    const p = this.player;
+    for (const n of this.npcs) {
+      const t = n.def.trainer;
+      if (!t || this.st.defeated[t] || n.moving) continue;
+      const range = n.def.range ?? 4;
+      for (let k = 1; k <= range; k++) {
+        const x = n.x + DX[n.dir] * k;
+        const y = n.y + DY[n.dir] * k;
+        if (x === p.x && y === p.y) return n;
+        const ch = this.charAt(x, y);
+        if (ch == null || !LEGEND[ch] || !LEGEND[ch].walk) break;
+        if (this.npcs.some((o) => o !== n && o.x === x && o.y === y)) break;
+      }
+    }
+    return null;
+  }
+
+  // --------------------------------------------------------------------------------- desenho
+
+  monImage(id) {
+    if (!this.monImgs[id]) {
+      const img = new Image();
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(creatureSVG(id));
+      this.monImgs[id] = img;
+    }
+    return this.monImgs[id];
+  }
+
+  borderSrc(ch, frame) {
+    const key = ch + frame;
+    if (!this.borderCache[key]) this.borderCache[key] = tileSource({ rows: [ch + ch, ch + ch], w: 2, h: 2 }, 0, 0, frame);
+    return this.borderCache[key];
+  }
+
+  render() {
+    const ctx = this.ctx;
+    const p = this.player;
+    if (!p || !this.map) return;
+    const W = VW * TS;
+    const H = VH * TS;
+    const cx = Math.round(p.px + TS / 2 - W / 2);
+    const cy = Math.round(p.py + TS / 2 - H / 2);
+    const frame = Math.floor(this.time * 2) % 2;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    const x0 = Math.floor(cx / TS);
+    const y0 = Math.floor(cy / TS);
+    const border = this.map.border || null;
+    for (let y = y0; y <= y0 + VH + 1; y++) {
+      for (let x = x0; x <= x0 + VW + 1; x++) {
+        let src;
+        if (this.inBounds(x, y)) src = tileSource(this.map, x, y, frame);
+        else if (border) src = this.borderSrc(border, frame);
+        else continue;
+        ctx.drawImage(this.atlas, src[0], src[1], TS, TS, x * TS - cx, y * TS - cy, TS, TS);
+      }
+    }
+    // margens de água: espuma clara onde encosta na terra
+    for (let y = y0; y <= y0 + VH + 1; y++) {
+      for (let x = x0; x <= x0 + VW + 1; x++) {
+        if (this.charAt(x, y) !== '~') continue;
+        const sx = x * TS - cx;
+        const sy = y * TS - cy;
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        const land = (xx, yy) => {
+          const c = this.charAt(xx, yy);
+          return c != null && c !== '~' && c !== '=';
+        };
+        if (land(x, y - 1)) ctx.fillRect(sx, sy, TS, 2);
+        if (land(x, y + 1)) ctx.fillRect(sx, sy + TS - 2, TS, 2);
+        if (land(x - 1, y)) ctx.fillRect(sx, sy, 2, TS);
+        if (land(x + 1, y)) ctx.fillRect(sx + TS - 2, sy, 2, TS);
+      }
+    }
+    // itens no chão
+    for (const it of this.map.items || []) {
+      if (this.st.taken[it.id]) continue;
+      if (it.hidden) continue;
+      drawItemBall(ctx, it.x * TS - cx, it.y * TS - cy, this.time * 1000);
+    }
+    // pessoas e jogador, de cima para baixo
+    const ents = [...this.npcs, p].sort((a, b) => a.py - b.py);
+    for (const e of ents) this.drawEntity(e, cx, cy);
+    // grama alta por cima das pernas
+    for (const e of ents) {
+      const ch = this.charAt(e.x, e.y);
+      if (!ch || !LEGEND[ch] || !['tall', 'snowtall', 'ashtall', 'dune', 'swamp'].includes(LEGEND[ch].tile)) continue;
+      if (e.moving && e.t < 0.5) continue;
+      const src = tileSource(this.map, e.x, e.y, frame);
+      ctx.drawImage(this.atlas, src[0], src[1] + 10, TS, 6, e.x * TS - cx, e.y * TS - cy + 10, TS, 6);
+    }
+    // balões
+    for (const em of this.emotes) {
+      const ex = Math.round(em.e.px - cx) + 3;
+      const ey = Math.round(em.e.py - cy) - 15;
+      ctx.fillStyle = '#2a2238';
+      ctx.fillRect(ex - 1, ey - 1, 12, 12);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(ex, ey, 10, 10);
+      ctx.fillRect(ex + 3, ey + 10, 3, 2);
+      if (em.kind === '!') {
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(ex + 4, ey + 2, 2, 4);
+        ctx.fillRect(ex + 4, ey + 7, 2, 2);
+      } else if (em.kind === '?') {
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(ex + 3, ey + 2, 4, 1);
+        ctx.fillRect(ex + 6, ey + 3, 1, 2);
+        ctx.fillRect(ex + 4, ey + 5, 2, 1);
+        ctx.fillRect(ex + 4, ey + 7, 2, 2);
+      } else if (em.kind === '♥') {
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(ex + 2, ey + 3, 2, 2);
+        ctx.fillRect(ex + 6, ey + 3, 2, 2);
+        ctx.fillRect(ex + 2, ey + 4, 6, 2);
+        ctx.fillRect(ex + 3, ey + 6, 4, 1);
+        ctx.fillRect(ex + 4, ey + 7, 2, 1);
+      } else {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(ex + 2, ey + 6, 1, 1);
+        ctx.fillRect(ex + 5, ey + 6, 1, 1);
+        ctx.fillRect(ex + 8, ey + 6, 1, 1);
+      }
+    }
+    // escuridão das cavernas
+    if (this.map.dark) {
+      const r = this.st.bag.lanterna ? 78 : 34;
+      const px = p.px - cx + 8;
+      const py = p.py - cy + 8;
+      const grd = ctx.createRadialGradient(px, py, r * 0.35, px, py, r);
+      grd.addColorStop(0, 'rgba(0,0,0,0)');
+      grd.addColorStop(1, 'rgba(5,3,10,0.94)');
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (this.map.tint) {
+      ctx.fillStyle = this.map.tint;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  drawEntity(e, cx, cy) {
+    const ctx = this.ctx;
+    const x = Math.round(e.px - cx);
+    const y = Math.round(e.py - cy);
+    if (x < -24 || y < -24 || x > VW * TS + 8 || y > VH * TS + 8) return;
+    const look = e.look;
+    if (typeof look === 'string' && look.startsWith('mon:')) {
+      const img = this.monImage(look.slice(4));
+      const bob = Math.round(Math.sin(this.time * 3) * 1);
+      ctx.fillStyle = 'rgba(0,0,0,0.2)';
+      ctx.fillRect(x + 1, y + 13, 14, 3);
+      if (img.complete) ctx.drawImage(img, x - 8, y - 14 + bob, 32, 32);
+      return;
+    }
+    if (look === 'none') return;
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.fillRect(x + 3, y + 13, 10, 3);
+    const sheet = characterSheet(look || 'man');
+    let step = 0;
+    if (e.moving && e.t > 0.15 && e.t < 0.8) step = e.alt ? 1 : 3;
+    const row = ['down', 'up', 'left', 'right'].indexOf(e.dir);
+    ctx.drawImage(sheet, step * TS, row * TS, TS, TS, x, y - 3 - Math.round(e.hop || 0), TS, TS);
+  }
+}

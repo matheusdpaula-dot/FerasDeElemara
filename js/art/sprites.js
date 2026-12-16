@@ -104,6 +104,14 @@ export const LOOKS = {
   morvan: { h: '#581c87', s: '#d8c4e8', c: '#3b0764', p: '#1e1b4b', b: '#0f172a' },
   ignea: { h: '#dc2626', s: '#e8b48a', c: '#f97316', p: '#7f1d1d', b: '#1c1917', long: true },
   grao: { h: '#e5e7eb', s: '#d9a27a', c: '#facc15', p: '#1f2937', b: '#111827' },
+  // Ordem do Eclipse e Mestres da Torre
+  grunt: { h: '#111827', s: '#e8b48a', c: '#2e1065', p: '#111827', b: '#7c3aed' },
+  rasgo: { h: '#7f1d1d', s: '#c98a5f', c: '#3b0764', p: '#1c1917', b: '#7c3aed' },
+  cinza: { h: '#6b7280', s: '#f2c49b', c: '#4c1d95', p: '#374151', b: '#a78bfa' },
+  nyx: { h: '#e9d5ff', s: '#f1e4f8', c: '#0f0a1e', p: '#2e1065', b: '#c084fc', long: true },
+  celeste: { h: '#bae6fd', s: '#f6cfae', c: '#fef9c3', p: '#0ea5e9', b: '#0369a1', long: true },
+  ferro: { h: '#374151', s: '#c98a5f', c: '#94a3b8', p: '#334155', b: '#0f172a' },
+  umbra: { h: '#1e1b4b', s: '#e9d5ff', c: '#581c87', p: '#3b0764', b: '#0f172a', long: true },
 };
 
 const cache = new Map();

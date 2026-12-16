@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Feras de Elemara</title>
+  <meta name="description" content="Uma aventura original de capturar, treinar e evoluir feras pelo mundo de Elemara.">
+  <meta name="theme-color" content="#1b1530">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Elemara">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/menus.css">
+  <link rel="stylesheet" href="css/battle.css">
+</head>
+<body>
+  <div id="app">
+    <div id="screen">
+      <canvas id="world" width="240" height="176"></canvas>
+      <div id="battle" hidden></div>
+      <div id="fade"></div>
+      <div id="overlay"></div>
+      <div id="dialog" hidden>
+        <div class="name"></div>
+        <div class="text"></div>
+        <div class="arrow" hidden>▼</div>
+      </div>
+      <div id="banner"></div>
+    </div>
+    <div id="controls">
+      <div class="dpad">
+        <button data-btn="up" class="d up" aria-label="Cima"></button>
+        <button data-btn="left" class="d left" aria-label="Esquerda"></button>
+        <span class="d mid"></span>
+        <button data-btn="right" class="d right" aria-label="Direita"></button>
+        <button data-btn="down" class="d down" aria-label="Baixo"></button>
+      </div>
+      <div class="mid-btns">
+        <button data-btn="start" class="pill" aria-label="Menu">MENU</button>
+      </div>
+      <div class="ab">
+        <button data-btn="b" class="round b" aria-label="B">B</button>
+        <button data-btn="a" class="round a" aria-label="A">A</button>
+      </div>
+    </div>
+  </div>
+  <noscript>Este jogo precisa de JavaScript ligado.</noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
