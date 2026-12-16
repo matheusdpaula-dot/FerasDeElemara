@@ -951,3 +951,65 @@
 .bt-info.enemy { transform-origin: 0 0; }
 .bt-info.player { top: auto; bottom: 25cqw; translate: none; transform-origin: 100% 100%; }
 .bt-balls.player { top: auto; bottom: 25.5cqw; translate: none; }
+
+/* ------------------------------------------------------------------------------------------------ animações v2 */
+/* respiração com leve "estica e encolhe" a partir dos pés */
+.bt-sprite .crt-body { transform-box: fill-box; transform-origin: 50% 100%; animation-name: bt-breathe2; animation-duration: 2s; }
+.bt-sprite .crt-float .crt-body { animation-name: bt-float2; animation-duration: 2.4s; }
+@keyframes bt-breathe2 { 0%, 100% { transform: none; } 50% { transform: translateY(-0.6px) scale(0.985, 1.025); } }
+@keyframes bt-float2 { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-3px) rotate(-1.5deg); } 70% { transform: translateY(-4.5px) rotate(1.5deg); } }
+.bt-sprite .crt-shadow { transform-box: fill-box; transform-origin: 50% 50%; animation: bt-shadow 2.4s ease-in-out infinite; }
+.bt-sprite .crt-float .crt-shadow, .bt-sprite svg.crt-float .crt-shadow { animation-name: bt-shadow-f; }
+@keyframes bt-shadow { 0%, 100% { transform: none; } 50% { transform: scaleX(0.97); } }
+@keyframes bt-shadow-f { 0%, 100% { transform: none; opacity: 1; } 60% { transform: scaleX(0.82); opacity: 0.7; } }
+
+/* números de dano */
+.bt-dmg {
+  position: absolute; z-index: 6; transform: translate(-50%, 0); font-style: normal; white-space: nowrap;
+  font-size: 5.2cqw; font-weight: 900; color: #fff; letter-spacing: 0.02em;
+  -webkit-text-stroke: 0.45cqw #b91c1c; paint-order: stroke fill; text-shadow: 0 0.4cqw 0 rgba(0, 0, 0, 0.25);
+  animation: bt-dmg 1.05s cubic-bezier(.2, .8, .3, 1) forwards;
+}
+.bt-dmg.heal { -webkit-text-stroke-color: #15803d; }
+@keyframes bt-dmg {
+  0% { transform: translate(-50%, 2cqw) scale(0.3); opacity: 0; }
+  18% { transform: translate(-50%, -2.4cqw) scale(1.25); opacity: 1; }
+  32% { transform: translate(-50%, -1.6cqw) scale(1); }
+  75% { transform: translate(-50%, -3cqw) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -5.5cqw) scale(0.9); opacity: 0; }
+}
+
+/* onda de impacto */
+.bt-impact {
+  position: absolute; z-index: 3; width: 16cqw; height: 16cqw; margin: -8cqw 0 0 -8cqw; border-radius: 50%;
+  border: 1.1cqw solid var(--c, #fff); box-shadow: 0 0 2cqw var(--c, #fff), inset 0 0 1.6cqw var(--c, #fff);
+  animation: bt-impact 520ms cubic-bezier(.1, .8, .3, 1) forwards;
+}
+.bt-impact.big { width: 26cqw; height: 26cqw; margin: -13cqw 0 0 -13cqw; border-width: 1.4cqw; }
+.bt-impact::after {
+  content: ''; position: absolute; inset: 30%; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 30%, var(--c, #fff) 55%, transparent 72%);
+  animation: bt-impact-core 300ms ease-out forwards;
+}
+@keyframes bt-impact { 0% { transform: scale(0.15); opacity: 1; } 70% { opacity: 0.8; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes bt-impact-core { 0% { transform: scale(0.4); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+
+/* aproximação rápida da câmera no golpe forte */
+.bt-mon.a-zoom { animation: bt-zoom 460ms cubic-bezier(.2, .9, .3, 1); }
+@keyframes bt-zoom { 0% { scale: 1; } 20% { scale: 1.12; } 100% { scale: 1; } }
+
+/* etiquetas de eficácia */
+.bt-tag.super { color: #fde047; -webkit-text-stroke-color: #9a3412; font-size: 4.6cqw; }
+.bt-tag.weak { color: #e2e8f0; -webkit-text-stroke-color: #334155; font-size: 3.6cqw; }
+
+/* projétil com cauda luminosa */
+.bt-proj::before {
+  content: ''; position: absolute; inset: -40%; border-radius: 50%;
+  background: radial-gradient(circle, var(--c) 0 20%, transparent 65%); opacity: 0.55;
+  animation: bt-proj-pulse 160ms ease-in-out infinite alternate;
+}
+@keyframes bt-proj-pulse { from { transform: scale(0.85); } to { transform: scale(1.15); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bt-sprite .crt-body, .bt-sprite .crt-shadow { animation: none; }
+}

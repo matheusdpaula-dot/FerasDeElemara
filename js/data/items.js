@@ -23,6 +23,9 @@ export const ITEMS = {
   lanterna: { name: 'Lanterna', kind: 'key', desc: 'Ilumina cavernas escuras.' },
   passe: { name: 'Passe da Torre', kind: 'key', desc: 'Permite entrar na Torre dos Mestres.' },
   vara: { name: 'Vara de Pesca', kind: 'key', desc: 'Fique de frente para a água e aperte A para pescar feras aquáticas.' },
+  carta_perdida: { name: 'Carta Perdida', kind: 'key', desc: 'Uma carta molhada de orvalho, com selo dos Correios de Ventania.' },
+  ovo: { name: 'Ovo Misterioso', kind: 'key', desc: 'Um ovo quente, com pintas vermelhas. Às vezes ele se mexe sozinho.' },
+  cogumelo: { name: 'Cogumelo Lunar', kind: 'key', desc: 'Um cogumelo azulado que brilha no escuro. Cheira a chuva.' },
   pena: { name: 'Pena Partilha', kind: 'key', desc: 'Com ela na bolsa, as feras que não lutaram também ganham metade da experiência.' },
 };
 

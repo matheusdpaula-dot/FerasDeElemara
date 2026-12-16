@@ -185,6 +185,16 @@ const MOTIONS = {
     const r = (i / n) * 360;
     return { x: c.x, y: c.y, r0: r, r, d: rnd(0, 140), anim: 'ray' };
   },
+  puff(c) {
+    return { x: c.x, y: c.y, dx: rnd(-0.5, 0.5) * c.w, dy: rnd(-0.5, 0.2) * c.h, r0: 0, r: rnd(-90, 90), d: c.d || 0, s0: 1, s1: 0.15 };
+  },
+  dust(c, i, n) {
+    const side = i % 2 ? 1 : -1;
+    return { x: c.x + side * rnd(0.05, 0.3) * c.w, y: c.y, dx: side * rnd(0.35, 0.7) * c.w, dy: -rnd(0.05, 0.25) * c.h, r0: 0, r: 0, d: rnd(0, 120), s0: 0.6, s1: 1.4 };
+  },
+  streak(c) {
+    return { x: c.x + rnd(-0.2, 0.2) * c.w, y: c.y + rnd(-0.5, 0.4) * c.h, dx: -c.dir * c.w * rnd(0.7, 1.1), dy: 0, r0: 0, r: 0, d: rnd(0, 120), s0: 1, s1: 1 };
+  },
   z(c, i) {
     return { x: c.x + c.w * 0.15, y: c.y - c.h * 0.2, dx: c.w * (0.3 + i * 0.12), dy: -c.h * (0.45 + i * 0.12), r0: -10, r: 15, d: i * 260, s0: 0.5, s1: 1.2 };
   },
@@ -1075,6 +1085,7 @@ class BattleScreen {
       this.setHpBar(side, hp, max);
       return;
     }
+    this.dmgNum(side, Math.round(hp - from));
     const dur = Math.min(1300, 380 + (Math.abs(hp - from) / Math.max(1, max)) * 1000);
     await tween(dur, (t) => this.setHpBar(side, from + (hp - from) * t, max));
     await wait(120);
@@ -1163,6 +1174,36 @@ class BattleScreen {
     }
   }
 
+  /** Número de dano/cura que salta sobre a fera. */
+  dmgNum(side, delta) {
+    if (!delta) return;
+    const c = this.center(side);
+    const t = el('i', `bt-dmg ${delta > 0 ? 'heal' : ''}`, delta > 0 ? `+${delta}` : `${delta}`);
+    t.style.cssText = `left:${(c.x + rnd(-0.15, 0.15) * c.w).toFixed(1)}px;top:${(c.y - c.h * 0.55).toFixed(1)}px`;
+    this.fx.appendChild(t);
+    setTimeout(() => t.remove(), 1100);
+  }
+
+  /** Onda de impacto no alvo. */
+  impact(side, color = '#ffffff', big = false) {
+    const c = this.center(side);
+    const r = el('i', `bt-impact ${big ? 'big' : ''}`);
+    r.style.cssText = `left:${c.x.toFixed(1)}px;top:${(c.y - c.h * 0.1).toFixed(1)}px;--c:${color}`;
+    this.fx.appendChild(r);
+    setTimeout(() => r.remove(), 650);
+  }
+
+  /** Rastro de partículas ao longo do arco de um projétil. */
+  trail(a, b, lift, color, dur) {
+    const steps = 9;
+    for (let k = 1; k < steps; k++) {
+      const t = k / steps;
+      const x = a.x + (b.x - a.x) * t;
+      const y = a.y + (b.y - a.y) * t + lift * 4 * t * (1 - t);
+      this.spawn({ x, y, w: a.w * 0.25, h: a.h * 0.25, W: a.W, d: t * dur * 0.9 }, { shape: 'dot', motion: 'puff', n: 2, size: 2.2, colors: [color, '#ffffff'], dur: 420 });
+    }
+  }
+
   flash(color = '#ffffff', strong = false) {
     this.flashEl.style.setProperty('--flash', color);
     restart(this.flashEl, strong ? 'on-strong' : 'on');
@@ -1185,6 +1226,7 @@ class BattleScreen {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const lift = -Math.abs(dx) * 0.12;
+    this.trail(a, b, lift, E.color, soft ? 460 : 380);
     const { done } = animate(
       p,
       [
@@ -1213,9 +1255,16 @@ class BattleScreen {
     }
     if (cat === 'fis') {
       restart(spr, side === 'player' ? 'a-lunge-p' : 'a-lunge-e');
+      const c0 = this.center(side);
+      this.spawn({ ...c0, dir: side === 'player' ? 1 : -1 }, { shape: 'streak', motion: 'streak', n: 6, size: 7, colors: ['#ffffff', '#f1f5f9'], dur: 320 });
       await wait(190);
       if (missed) cssAnim(this.sprite[target], 'a-dodge', 480);
-      else this.elementFx(target, elId);
+      else {
+        const E = ELEMENTS[elId] || ELEMENTS.comum;
+        this.impact(target, E.color);
+        this.spawn(target, { shape: 'slash', motion: 'slash', n: 2, size: 10, colors: ['#ffffff', E.color], dur: 420 });
+        this.elementFx(target, elId);
+      }
       await wait(330);
       spr.classList.remove('a-lunge-p', 'a-lunge-e');
       await wait(missed ? 200 : 180);
@@ -1223,6 +1272,7 @@ class BattleScreen {
     }
     const E = ELEMENTS[elId] || ELEMENTS.comum;
     spr.style.setProperty('--glow', E.color);
+    this.spawn(side, { shape: 'spark', motion: 'converge', n: 8, size: 2.4, colors: [E.color, '#ffffff'], dur: 320 });
     await cssAnim(spr, 'a-charge', 300);
     Audio.sfx('jump');
     if (missed) {
@@ -1232,6 +1282,7 @@ class BattleScreen {
       return;
     }
     await this.projectile(side, target, elId, cat === 'est');
+    if (cat !== 'est') this.impact(target, E.color);
     await this.elementFx(target, elId, cat === 'est');
   }
 
@@ -1241,6 +1292,16 @@ class BattleScreen {
     if (eff > 1 || crit) {
       restart(this.field, eff > 1 ? 'a-shake-strong' : 'a-shake');
       this.flash(crit ? '#ffffff' : '#fff7d6', true);
+      this.impact(side, eff > 1 ? '#fde047' : '#ffffff', true);
+      restart(this.monEl[side], 'a-zoom');
+      setTimeout(() => this.monEl[side].classList.remove('a-zoom'), 500);
+    }
+    if (eff > 1 || (eff > 0 && eff < 1)) {
+      const c = this.center(side);
+      const tag = el('i', `bt-tag ${eff > 1 ? 'super' : 'weak'}`, eff > 1 ? 'Super eficaz!' : 'Pouco eficaz…');
+      tag.style.cssText = `left:${c.x}px;top:${c.y - c.h * (crit ? 1.25 : 0.95)}px`;
+      this.fx.appendChild(tag);
+      setTimeout(() => tag.remove(), 1000);
     }
     if (crit) {
       this.spawn(side, { shape: 'star', motion: 'burst', n: 9, size: 5.4, colors: ['#ffffff', '#fde047'], dur: 620 });
@@ -1284,6 +1345,8 @@ class BattleScreen {
     const spr = this.sprite[side];
     wrap.classList.add('fainting');
     restart(spr, 'a-faint');
+    const c = this.center(side);
+    this.spawn({ ...c, y: c.y + c.h * 0.4 }, { shape: 'dot', motion: 'dust', n: 10, size: 3.6, colors: ['#e7e5e4', '#d6d3d1', '#a8a29e'], dur: 700 });
     await wait(650);
     wrap.classList.add('gone');
     wrap.classList.remove('fainting');
@@ -1361,6 +1424,9 @@ class BattleScreen {
     orb.remove();
     this.orbOpen(c.x, gy - 6 * u);
     Audio.sfx('select');
+    const El = ELEMENTS[(SPECIES[mon.species] || {}).types?.[0]] || ELEMENTS.comum;
+    this.spawn({ x: c.x, y: gy - 8 * u, w: c.w, h: c.h, W }, { shape: 'ray', motion: 'rays', n: 10, size: 9, colors: [El.color, '#ffffff'], dur: 620 });
+    this.spawn({ x: c.x, y: gy - 8 * u, w: c.w, h: c.h, W }, { shape: 'spark', motion: 'burst', n: 8, size: 2.6, colors: [El.color, '#ffffff'], dur: 620 });
     wrap.classList.remove('gone');
     await cssAnim(spr, 'a-pop', 560);
     await this.infoIn(side);

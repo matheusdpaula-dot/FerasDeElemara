@@ -2,6 +2,7 @@
 // estágio de evolução (growth). Tudo vetorial: fica nítido em qualquer tela. As feras olham para a esquerda;
 // a fera do jogador é espelhada para olhar para a direita.
 import { SPECIES } from '../data/species.js';
+import { ELEMENTS } from '../data/elements.js';
 
 const OUT = '#1d1b2e';
 const SW = 2.2;
@@ -384,27 +385,34 @@ function serpent(g, c) {
 
 // ------------------------------------------------------------------------------------------------ rosto
 
-function eye(x, y, er, fierce, near) {
+function eye(x, y, er, fierce, near, iris = '#3b2f5c') {
+  // esclera, íris colorida (pela cor do elemento), pupila e dois brilhos
   let s = E(x, y, er * 0.82, er, '#ffffff', `stroke-width="1.6"`);
-  s += En(x - er * 0.25, y + er * 0.08, er * 0.5, er * 0.64, OUT);
-  s += En(x - er * 0.4, y - er * 0.32, er * 0.24, er * 0.24, '#ffffff');
+  s += En(x - er * 0.22, y + er * 0.06, er * 0.58, er * 0.74, iris);
+  s += En(x - er * 0.22, y + er * 0.34, er * 0.46, er * 0.34, mix(iris, '#ffffff', 0.35), 'opacity="0.7"');
+  s += En(x - er * 0.25, y + er * 0.06, er * 0.34, er * 0.48, OUT);
+  s += En(x - er * 0.42, y - er * 0.3, er * 0.24, er * 0.24, '#ffffff');
+  s += En(x - er * 0.02, y + er * 0.36, er * 0.1, er * 0.1, '#ffffff', 'opacity="0.85"');
   if (fierce) {
     const d = near ? `M ${n(x - er * 1.0)} ${n(y - er * 0.55)} L ${n(x + er * 0.95)} ${n(y - er * 1.15)}` : `M ${n(x - er * 0.95)} ${n(y - er * 1.15)} L ${n(x + er * 0.9)} ${n(y - er * 0.55)}`;
     s += L(d, OUT, 2.4);
+  } else {
+    // cílio/pálpebra superior suave
+    s += L(`M ${n(x - er * 0.78)} ${n(y - er * 0.5)} Q ${n(x)} ${n(y - er * 1.22)} ${n(x + er * 0.78)} ${n(y - er * 0.5)}`, OUT, 1.3, 'opacity="0.55"');
   }
   return s;
 }
 
-function face(a, g, seed, legendary) {
+function face(a, g, seed, legendary, iris) {
   const { x, y, r } = a.head;
   const fierce = legendary || g >= 0.85;
   if (a.side) {
     const er = r * 0.42;
-    return eye(x, y, er, fierce, true) + L(`M ${n(x - r * 0.9)} ${n(y + r * 0.6)} q 3 1.5 5 -0.5`, OUT, 1.6);
+    return eye(x, y, er, fierce, true, iris) + L(`M ${n(x - r * 0.9)} ${n(y + r * 0.6)} q 3 1.5 5 -0.5`, OUT, 1.6);
   }
   const er = r * (0.27 - 0.07 * g);
   const ey = y - r * 0.08;
-  let s = eye(x - r * 0.5, ey, er * 0.88, fierce, false) + eye(x + r * 0.15, ey, er, fierce, true);
+  let s = eye(x - r * 0.5, ey, er * 0.88, fierce, false, iris) + eye(x + r * 0.15, ey, er, fierce, true, iris);
   const m = a.mouth || { x: x - r * 0.18, y: y + r * 0.45 };
   if (a.mouth === null) {
     // bico: sem boca desenhada
@@ -735,14 +743,86 @@ const FEATS = {
 
 const PLANS = { quad, biped, plant, bird, bug, blob, wisp, golem, fish, serpent };
 const cache = new Map();
+let uid = 0;
+
+// Volume: gradientes radiais (luz vinda de cima/frente) para as três cores da paleta.
+function gradDefs(id, c) {
+  const rg = (name, col, lightT, darkCol, darkT) =>
+    `<radialGradient id="${name}-${id}" cx="0.36" cy="0.3" r="0.78" fx="0.3" fy="0.24">` +
+    `<stop offset="0" stop-color="${mix(col, '#ffffff', lightT)}"/>` +
+    `<stop offset="0.5" stop-color="${col}"/>` +
+    `<stop offset="1" stop-color="${mix(col, darkCol, darkT)}"/></radialGradient>`;
+  return rg('gm', c.main, 0.32, c.shade, 0.6) + rg('gs', c.shade, 0.22, OUT, 0.35) + rg('gd', c.detail, 0.38, c.shade, 0.3);
+}
+
+// Marcas na pelagem (manchas ou listras), definidas pela espécie.
+function markings(a, c, plan, seed2, g) {
+  if (!['quad', 'biped', 'serpent', 'fish'].includes(plan) || !a.body) return '';
+  const { x, y, rx, ry } = a.body;
+  const col = lum(c.main) > 0.5 ? mix(c.shade, OUT, 0.15) : mix(c.main, OUT, 0.35);
+  const clip = `<clipPath id="mk-§"><ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(rx - 1)}" ry="${n(ry - 1)}"/></clipPath>`;
+  const wrap = (inner) => `${clip}<g clip-path="url(#mk-§)">${inner}</g>`;
+  if (seed2 < 0.34) {
+    const spots = [[0.25, -0.45, 0.13], [0.55, -0.2, 0.1], [0.05, -0.62, 0.08], [0.72, -0.5, 0.07]];
+    return wrap(spots.map(([dx, dy, r]) => En(x + rx * dx, y + ry * dy, rx * r, rx * r * 0.75, col, 'opacity="0.55"')).join(''));
+  }
+  if (seed2 < 0.62) {
+    const k = 3 + Math.round(g);
+    let s = '';
+    for (let i = 0; i < k; i++) {
+      const sx = x - rx * 0.1 + i * rx * (0.75 / k);
+      s += Pn(`M ${n(sx - 1.6)} ${n(y - ry * 1.2)} Q ${n(sx + 1.5)} ${n(y - ry * 0.55)} ${n(sx - 0.2)} ${n(y - ry * 0.22)} Q ${n(sx + 3)} ${n(y - ry * 0.6)} ${n(sx + 1.8)} ${n(y - ry * 1.2)} Z`, col, 'opacity="0.6"');
+    }
+    return wrap(s);
+  }
+  return '';
+}
+
+// Brilho especular e sombra de contato (dão volume sem mudar a silhueta).
+function gloss(a, plan) {
+  let s = '';
+  if (a.body && plan !== 'wisp') {
+    const { x, y, rx, ry } = a.body;
+    s += En(x - rx * 0.22, y - ry * 0.58, rx * 0.32, ry * 0.16, '#ffffff', `opacity="0.28" ${rot(-12, x - rx * 0.22, y - ry * 0.58)}`);
+  }
+  return s;
+}
+function headGloss(a) {
+  if (!a.head || a.side) return '';
+  const { x, y, r } = a.head;
+  return En(x - r * 0.12, y - r * 0.66, r * 0.34, r * 0.14, '#ffffff', `opacity="0.4" ${rot(-14, x - r * 0.12, y - r * 0.66)}`);
+}
+
+// Dedos nas patas da frente (para quem não tem garras).
+function toes(a, plan, feats) {
+  if (!a.feet || feats.includes('claws') || !['quad', 'biped', 'plant'].includes(plan)) return '';
+  return a.feet.map((fx) => L(`M ${n(fx - 1.4)} 87.6 l 0 -1.8 M ${n(fx + 1.4)} 87.6 l 0 -1.8`, OUT, 1, 'opacity="0.7"')).join('');
+}
+
+// Emblema do elemento no peito das formas finais e lendárias.
+function emblem(a, types, plan, g, legendary) {
+  if (!(g >= 0.85 || legendary) || !['quad', 'biped', 'golem', 'serpent', 'blob'].includes(plan) || !a.body) return '';
+  const e = ELEMENTS[types[0]];
+  if (!e) return '';
+  const { x, y, rx, ry } = a.body;
+  const cx = plan === 'blob' ? x + rx * 0.45 : x + rx * 0.3;
+  const cy = plan === 'blob' ? y + ry * 0.25 : y - ry * 0.12;
+  const k = Math.min(rx, ry) * 0.2;
+  return (
+    P(`M ${n(cx)} ${n(cy - k * 1.4)} L ${n(cx + k)} ${n(cy)} L ${n(cx)} ${n(cy + k * 1.4)} L ${n(cx - k)} ${n(cy)} Z`, e.color, 'stroke-width="1.2"') +
+    Pn(`M ${n(cx)} ${n(cy - k * 1.0)} L ${n(cx + k * 0.4)} ${n(cy - k * 0.1)} L ${n(cx)} ${n(cy)} Z`, '#ffffff', 'opacity="0.7"')
+  );
+}
 
 /** O desenho de uma espécie como texto SVG. opts.back espelha (fera do jogador). */
 export function creatureSVG(speciesId, opts = {}) {
   const key = `${speciesId}|${opts.back ? 1 : 0}|${opts.shiny ? 1 : 0}|${opts.cls || ''}`;
-  if (cache.has(key)) return cache.get(key);
+  // cada cópia na página recebe ids próprios (gradientes em SVG ocultos deixam de valer em alguns navegadores)
+  if (cache.has(key)) return cache.get(key).replaceAll('§', 'c' + ++uid);
   const sp = SPECIES[speciesId];
   if (!sp) return '';
   const seed = hash(sp.id);
+  const seed2 = hash(sp.id + '#pele');
   let [main, shade, detail] = sp.pal;
   if (opts.shiny) {
     main = mix(main, '#f0abfc', 0.55);
@@ -758,20 +838,30 @@ export function creatureSVG(speciesId, opts = {}) {
   const layer = (name) => feats.map((f) => (FEATS[f] && FEATS[f][name] ? FEATS[f][name](a, c, g, feats, sp.plan) : '')).join('');
   const scale = sp.legendary ? 1.04 : 0.74 + 0.26 * g;
   const shadowW = a.float ? 14 + 6 * g : 22 + 10 * g;
+  const el = ELEMENTS[sp.types[0]];
+  const iris = el ? mix(el.dark, OUT, 0.15) : '#3b2f5c';
   let inner = '';
   if (sp.legendary) {
-    inner += `<circle cx="50" cy="56" r="40" fill="url(#aura-${sp.id})" opacity="0.55"/>`;
+    inner += `<circle cx="50" cy="56" r="40" fill="url(#aura-§)" opacity="0.55"/>`;
   }
   inner += `<g transform="translate(50 90) scale(${n(scale)}) translate(-50 -90)">`;
   inner += `<g class="crt-body">`;
-  inner += layer('back') + part.behind + part.body + layer('mid') + part.head + layer('under') + face(a, g, seed, sp.legendary) + layer('front');
+  inner +=
+    layer('back') + part.behind + part.body + markings(a, c, sp.plan, seed2, g) + gloss(a, sp.plan) + emblem(a, sp.types, sp.plan, g, sp.legendary) + toes(a, sp.plan, feats) +
+    layer('mid') + part.head + headGloss(a) + layer('under') + face(a, g, seed, sp.legendary, iris) + layer('front');
   inner += `</g></g>`;
-  const defs = sp.legendary ? `<defs><radialGradient id="aura-${sp.id}"><stop offset="0" stop-color="${detail}"/><stop offset="1" stop-color="${detail}" stop-opacity="0"/></radialGradient></defs>` : '';
-  const shadow = `<ellipse class="crt-shadow" cx="50" cy="90" rx="${n(shadowW)}" ry="${n(a.float ? 3 : 4)}" fill="#000" opacity="0.18"/>`;
+  // troca as cores lisas pelos gradientes de volume
+  const fills = [[main, 'gm'], [shade, 'gs']];
+  if (!/^#?f{3,6}$/i.test(detail)) fills.push([detail, 'gd']);
+  for (const [col, gid] of fills) inner = inner.split(`fill="${col}"`).join(`fill="url(#${gid}-§)"`);
+  let defs = gradDefs('§', c);
+  if (sp.legendary) defs += `<radialGradient id="aura-§"><stop offset="0" stop-color="${detail}"/><stop offset="1" stop-color="${detail}" stop-opacity="0"/></radialGradient>`;
+  const shadow = `<ellipse class="crt-shadow" cx="50" cy="90" rx="${n(shadowW)}" ry="${n(a.float ? 3 : 4)}" fill="url(#sh-§)"/>`;
+  defs += `<radialGradient id="sh-§"><stop offset="0" stop-color="#000" stop-opacity="0.32"/><stop offset="0.7" stop-color="#000" stop-opacity="0.16"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`;
   const flip = opts.back ? ` transform="translate(100 0) scale(-1 1)"` : '';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="crt ${a.float ? 'crt-float' : ''} ${opts.cls || ''}" role="img" aria-label="${sp.name}">${defs}${shadow}<g${flip}>${inner}</g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="crt ${a.float ? 'crt-float' : ''} ${opts.cls || ''}" role="img" aria-label="${sp.name}"><defs>${defs}</defs>${shadow}<g${flip}>${inner}</g></svg>`;
   cache.set(key, svg);
-  return svg;
+  return svg.replaceAll('§', 'c' + ++uid);
 }
 
 /** Ícone pequeno de um elemento (para listas). */

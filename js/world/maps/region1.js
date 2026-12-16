@@ -160,7 +160,7 @@ export const REGION1 = [
       'T.,,$,,,.....:..ff.T',
       'T.,,,,,,..4..:.....T',
       'T.......::::::.....T',
-      'T.......::.........T',
+      'T.......::.......$.T',
       'TTT.....::.......TTT',
       'TTTT....::......TTTT',
       'TTTTTTTTT..TTTTTTTTT',
@@ -172,7 +172,7 @@ export const REGION1 = [
       3: { id: 't3', name: 'Estudante Lara', look: 'girl', dir: 'left', trainer: 'r1_lara', range: 4 },
       4: { id: 'amostra', name: 'Moça do Posto', look: 'healer', dir: 'right', talk: 'rota1_amostra' },
     },
-    items: [{ item: 'orbe', n: 2 }, { item: 'pocao', n: 1 }],
+    items: [{ item: 'orbe', n: 2 }, { item: 'pocao', n: 1 }, { item: 'carta_perdida', n: 1, id: 'carta_p1' }],
     signs: ['ROTA 1\n↑ Cidade Ventania   ↓ Vila Aurora\n“Cuidado com a grama alta: ela é cheia de surpresas e carrapichos.”'],
     enc: {
       rate: 0.12,
@@ -253,7 +253,7 @@ export const REGION1 = [
       { x: 4, y: 10, id: 'guia', name: 'Guia do Templo', look: 'man', dir: 'right', talk: 'guia_templo' },
     ],
   }),
-  posto('posto_ventania', 'ventania', 'basico', [{ x: 8, y: 5, id: 'viajante', name: 'Viajante', look: 'hiker', move: 'wander', radius: 1, talk: 'posto_viajante1' }], { healerName: 'Curandeiro Tomé' }),
+  posto('posto_ventania', 'ventania', 'basico', [{ x: 8, y: 5, id: 'viajante', name: 'Viajante', look: 'hiker', move: 'wander', radius: 1, talk: 'posto_viajante1' }, { x: 1, y: 5, id: 'carteiro', name: 'Carteiro Ivo', look: 'man', dir: 'right', talk: 'carteiro_ivo' }], { healerName: 'Curandeiro Tomé' }),
   house('casa_v2', 'ventania', [
     { x: 5, y: 2, id: 'colecionador', name: 'Colecionador Otávio', look: 'noble', dir: 'down', talk: 'otavio' },
   ], { name: 'Casa do Colecionador' }),
@@ -286,7 +286,7 @@ export const REGION1 = [
       'TT.ffff.TTTTTT....TTTTTTT..TTT',
       'TT.f$ff.TTTTTTT....,,,,,...TTT',
       'TTT.fff.TTTTTTTT...,,,,,..TTTT',
-      'TTTT...TTTTTTTTTT..,,,$,TTTTTT',
+      'TTTT...TTTTTTTTTT..,,,$$TTTTTT',
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
     ],
     edges: { e: 'ventania' },
@@ -296,7 +296,7 @@ export const REGION1 = [
       3: { id: 'rui', name: 'Guarda-florestal Rui', look: 'ranger', dir: 'right', trainer: 'bq_rui', range: 4 },
       4: { id: 'corvina', name: 'Dona Corvina', look: 'mystic', dir: 'down', talk: 'corvina' },
     },
-    items: [{ item: 'superpocao', n: 1 }, { item: 'flordalua', n: 1, id: 'flordalua' }, { item: 'orbe', n: 3 }],
+    items: [{ item: 'superpocao', n: 1 }, { item: 'flordalua', n: 1, id: 'flordalua' }, { item: 'orbe', n: 3 }, { item: 'carta_perdida', n: 1, id: 'carta_p2' }],
     enc: {
       rate: 0.13,
       grass: [

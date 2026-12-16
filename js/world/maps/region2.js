@@ -30,7 +30,7 @@ export const REGION2 = [
       'osssssssssssssssssssssssssssssssssssssso',
       'osssss2sssssss$sssssssssssss3sssssssssso',
       'ossssssssssssssssssssssssss~~~~sssssssso',
-      'ossssss~~~~~sssssssss4ss~~~~~~~sssssssso',
+      'ossssss~~~~~sssssssss4ss~~~~~~~ssss$ssso',
       'o~~~~~~~~~~~~~~sssss~~~~~~~~~~~~~~~~~~~o',
       'o~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~o',
       'oooooooooooooooooooooooooooooooooooooooo',
@@ -42,7 +42,7 @@ export const REGION2 = [
       3: { id: 'zeca', name: 'Pescador Zeca', look: 'fisher', dir: 'left', trainer: 'pr_zeca', range: 4 },
       4: { id: 'beto', name: 'Surfista Beto', look: 'boy', dir: 'up', move: 'turn', turns: ['up', 'left', 'right'], trainer: 'pr_beto', range: 3 },
     },
-    items: [{ item: 'superpocao', n: 1 }, { item: 'orbe', n: 3 }],
+    items: [{ item: 'superpocao', n: 1 }, { item: 'orbe', n: 3 }, { item: 'carta_perdida', n: 1, id: 'carta_p3' }],
     signs: ['PRAIA CORAL\n← Cidade Ventania   → Porto Maré\n“Proibido enterrar o Guarda Bento na areia. De novo.”'],
     triggers: [{ script: 'lia_batalha2', if: ['selo_vento', '!lia2'] }],
     enc: {

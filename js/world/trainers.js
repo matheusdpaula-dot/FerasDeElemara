@@ -575,6 +575,19 @@ export const TRAINERS = {
       'O Grão-Mestre está lá em cima. Ele vai te oferecer café. Aceite. Ele fica magoado se você recusar.',
     ],
   },
+  osvaldo: {
+    name: 'Veterano Osvaldo',
+    look: 'oldman',
+    team: [['taurock', 50], ['aquilardo', 51], ['glacior', 51], ['terremor', 52], ['volturia', 53], ['monolito', 55]],
+    prize: 9000,
+    music: 'boss',
+    intro: [
+      'Quarenta anos esperando por esta luta! Bom, trinta e nove estudando a Torre e um tomando coragem.',
+      'Minhas feras treinaram comigo nas pedras do Planalto. As pedras perderam todas. Agora é sua vez!',
+    ],
+    lose: 'Que surra bonita! Meu joelho estalou de emoção.',
+    after: 'Volte quando quiser revanche. Eu levo o lanche, você leva a vitória. Parece justo.',
+  },
   m_aurelio: {
     name: 'Grão-Mestre Aurélio',
     look: 'grao',

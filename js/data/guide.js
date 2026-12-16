@@ -11,6 +11,8 @@ const has = (st, item) => (st.bag && st.bag[item] > 0) || false;
 const f = (st, id) => !!(st.flags && st.flags[id]);
 const nSelos = (st) => ['vento', 'mare', 'geada', 'duna', 'nevoa', 'brasa'].filter((s) => f(st, `selo_${s}`) || (st.selos || []).includes(s)).length;
 const caught = (st) => Object.keys(st.caught || {}).length;
+const tk = (st, id) => !!(st.taken && st.taken[id]);
+const fire = (st) => (st.party || []).some((m) => ((SPECIES[m.species] || {}).types || []).includes('fogo'));
 
 /**
  * Passos. done(st) diz se já foi feito; where = nome do lugar (para o texto); target = { map, npc | x,y }.
@@ -54,6 +56,20 @@ const S = {
   cachecol_dar: { text: 'Devolva o cachecol ao Vô Bóris, na casa dele em Vila Geada.', where: 'Vila Geada', done: (st) => f(st, 'cachecol_entregue'), target: { map: 'casa_boris', npc: 'boris' } },
   amuleto_pegar: { text: 'Ache o Amuleto de Âmbar no lado oeste das Ruínas de Âmbar.', where: 'Ruínas de Âmbar', done: (st) => has(st, 'amuleto') || f(st, 'amuleto_entregue'), target: { map: 'ruinas', x: 2, y: 10 } },
   amuleto_dar: { text: 'Leve o amuleto para a Dra. Sálvia, na casa dela no Oásis Âmbar.', where: 'Oásis Âmbar', done: (st) => f(st, 'amuleto_entregue'), target: { map: 'casa_salvia', npc: 'salvia' } },
+  cartas_falar: { text: 'Fale com o Carteiro Ivo, no Posto de Cura de Cidade Ventania.', where: 'Cidade Ventania', done: (st) => f(st, 'cartas_pedidas'), target: { map: 'posto_ventania', npc: 'carteiro' } },
+  carta1: { text: 'Ache a carta perdida na Rota 1 (perto da saída sul, à direita).', where: 'Rota 1', done: (st) => tk(st, 'carta_p1') || f(st, 'cartas_entregues'), target: { map: 'rota1', x: 17, y: 26 } },
+  carta2: { text: 'Ache a carta perdida no canto sudeste do Bosque Sussurrante.', where: 'Bosque Sussurrante', done: (st) => tk(st, 'carta_p2') || f(st, 'cartas_entregues'), target: { map: 'bosque', x: 23, y: 20 } },
+  carta3: { text: 'Ache a carta perdida na areia da Praia Coral, do lado leste.', where: 'Praia Coral', done: (st) => tk(st, 'carta_p3') || f(st, 'cartas_entregues'), target: { map: 'praia', x: 35, y: 12 } },
+  cartas_dar: { text: 'Leve as três cartas de volta ao Carteiro Ivo, em Ventania.', where: 'Cidade Ventania', done: (st) => f(st, 'cartas_entregues'), target: { map: 'posto_ventania', npc: 'carteiro' } },
+  pesca_pegar: { text: 'Pesque e capture uma Serpemar. Ela aparece na água funda da Praia Coral e do Porto Maré.', where: 'Praia Coral', done: (st) => !!(st.caught && st.caught.serpemar) || f(st, 'rita_desafio_ok'), target: { map: 'praia', x: 33, y: 12 } },
+  pesca_dar: { text: 'Mostre a sua Serpemar para a Pescadora Rita, no cais de Porto Maré.', where: 'Porto Maré', done: (st) => f(st, 'rita_desafio_ok'), target: { map: 'porto', npc: 'pescadora' } },
+  tico_fogo: { text: 'Tenha uma fera do tipo Fogo no seu time.', where: 'seu time', done: (st) => fire(st) || f(st, 'tico_aquecido'), target: { map: 'geada', npc: 'crianca_g' } },
+  tico_dar: { text: 'Leve a fera de Fogo até o Tico, em Vila Geada, para ele se esquentar.', where: 'Vila Geada', done: (st) => f(st, 'tico_aquecido'), target: { map: 'geada', npc: 'crianca_g' } },
+  ovo_pegar: { text: 'Fale com a Capitã Iara, na casa dela em Porto Maré.', where: 'Porto Maré', done: (st) => f(st, 'ovo_pedido'), target: { map: 'casa_marinheiro', npc: 'capitao' } },
+  ovo_dar: { text: 'Leve o Ovo Misterioso à Dra. Sálvia, na casa dela no Oásis Âmbar.', where: 'Oásis Âmbar', done: (st) => f(st, 'ovo_chocado'), target: { map: 'casa_salvia', npc: 'salvia' } },
+  cogumelo_pegar: { text: 'Ache o Cogumelo Lunar no Pântano Névoa, perto da saída sul.', where: 'Pântano Névoa', done: (st) => has(st, 'cogumelo') || f(st, 'zuleica_cogumelo_ok'), target: { map: 'pantano', x: 8, y: 31 } },
+  cogumelo_dar: { text: 'Leve o Cogumelo Lunar à Madame Zuleica, em Vila Névoa.', where: 'Vila Névoa', done: (st) => f(st, 'zuleica_cogumelo_ok'), target: { map: 'casa_n1', npc: 'zuleica' } },
+  veterano: { text: 'Vença o Veterano Osvaldo, no Planalto dos Mestres.', where: 'Planalto dos Mestres', done: (st) => f(st, 'osvaldo_vencido'), target: { map: 'planalto', npc: 'veterano' } },
   terravox: { text: 'Terravox dorme no fundo da Caverna Eco (canto leste).', where: 'Caverna Eco', done: (st) => f(st, 'terravox'), target: { map: 'caverna', npc: 'terravox' } },
   voltempest: { text: 'Voltempest ronda o leste do Pico Granito.', where: 'Pico Granito', done: (st) => f(st, 'voltempest'), target: { map: 'pico', npc: 'voltempest' } },
   solarion: { text: 'Solarion brilha no alto das Ruínas de Âmbar.', where: 'Ruínas de Âmbar', done: (st) => f(st, 'solarion'), target: { map: 'ruinas', npc: 'solarion' } },
@@ -106,6 +122,12 @@ export function questSteps(id, st) {
     case 'q_selos': return pick('selo_vento', 'selo_mare', 'selo_geada', 'selo_duna', 'selo_nevoa', 'selo_brasa');
     case 'q_torre': return pick('lanterna', 'torre1', 'torre2', 'torre3', 'torre4', 'topo');
     case 'q_lendas': return pick('terravox', 'voltempest', 'solarion', 'abismara');
+    case 'q_cartas': return pick('cartas_falar', 'carta1', 'carta2', 'carta3', 'cartas_dar');
+    case 'q_pesca': return pick('pesca_pegar', 'pesca_dar');
+    case 'q_tico': return pick('tico_fogo', 'tico_dar');
+    case 'q_ovo': return pick('ovo_pegar', 'ovo_dar');
+    case 'q_cogumelo': return pick('cogumelo_pegar', 'cogumelo_dar');
+    case 'q_veterano': return pick('veterano');
     case 'q_bestiario':
       return BEST.map((n) => {
         const ready = caught(st) >= n;

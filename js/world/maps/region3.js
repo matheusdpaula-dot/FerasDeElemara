@@ -294,7 +294,7 @@ export const REGION3 = [
       'TTTTTT...wwwwwwww..mm...TTTT',
       'TTTTT$..wwwwwwww..mm...wwTTT',
       'TTTTTT..wwwwwww..mm...wwwwTT',
-      'TTTTTTT...www...mm...wwwwwTT',
+      'TTTTTTT.$.www...mm...wwwwwTT',
       'TTTTTTTTT.....mmm...wwwwwwTT',
       'TTTTTTTTTT..5mm..TTwwwwwwTTT',
       'TTTTTTTTTTT.Imm..TTTTwwwTTTT',
@@ -316,6 +316,7 @@ export const REGION3 = [
       { item: 'curatotal', n: 1 },
       { item: 'antidoto', n: 2, hidden: true },
       { item: 'reviver', n: 1 },
+      { item: 'cogumelo', n: 1, id: 'cogumelo' },
     ],
     signs: [
       'PÂNTANO NÉVOA\n↑ Oásis Âmbar   ↓ Vila Névoa\n“Se ouvir alguém chamando seu nome na neblina… é só o eco. Quase sempre.”',
