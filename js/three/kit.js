@@ -108,6 +108,28 @@ export const GEO = {
   capsule: new THREE.CapsuleGeometry(0.5, 1, 8, 16),
 };
 
+// versões com menos polígonos, para o que aparece pequeno no mapa (na batalha e nos menus vale a versão cheia)
+const GEO_LOW = {
+  sphere: new THREE.SphereGeometry(1, 14, 10),
+  sphereLo: new THREE.SphereGeometry(1, 8, 6),
+  hemi: new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+  cyl: new THREE.CylinderGeometry(1, 1, 1, 8),
+  cone: new THREE.ConeGeometry(1, 1, 8),
+  torus: new THREE.TorusGeometry(1, 0.12, 6, 18),
+  capsule: new THREE.CapsuleGeometry(0.5, 1, 3, 8),
+};
+const GEO_HIGH = { ...GEO };
+
+/** Monta modelos com a versão leve das formas básicas. */
+export function lowDetail(fn) {
+  Object.assign(GEO, GEO_LOW);
+  try {
+    return fn();
+  } finally {
+    Object.assign(GEO, GEO_HIGH);
+  }
+}
+
 /** Caixa arredondada simples (cantos suaves), útil para golens e móveis. */
 export function roundedBox(w, h, d, r = 0.12, seg = 3) {
   const g = new THREE.BoxGeometry(w, h, d, seg * 2, seg * 2, seg * 2);

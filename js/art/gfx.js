@@ -74,3 +74,27 @@ export function humanArt(look, back) {
   }
   return null;
 }
+
+// fila de retratos para preparar aos poucos (um a cada pausa), antes de serem pedidos: a batalha abre sem travar
+const queue = [];
+let busy = false;
+export function prewarm(list) {
+  if (gfxMode() !== '3d') return;
+  for (const it of list) queue.push(it);
+  if (!busy) pump();
+}
+function pump() {
+  busy = true;
+  loadPortraits().then((m) => {
+    if (!m) return (busy = false);
+    const step = () => {
+      const it = queue.shift();
+      if (!it || gfxMode() !== '3d') return (busy = false);
+      try {
+        m.creaturePortrait(it.id, { back: !!it.back, size: it.back ? 320 : 256 });
+      } catch {}
+      setTimeout(step, 60);
+    };
+    setTimeout(step, 400);
+  });
+}

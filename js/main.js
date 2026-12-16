@@ -2,6 +2,7 @@
 import { setupInput, Input } from './engine/input.js';
 import { Audio } from './engine/audio.js';
 import { newState, hasSave, loadSave, writeSave, deleteSave } from './engine/save.js';
+import { prewarm } from './art/gfx.js';
 import { World, DX, DY } from './world/world.js';
 import { MAPS, edgeDestination } from './world/maps.js';
 import { LEGEND } from './art/tiles.js';
@@ -137,6 +138,12 @@ class Game {
     Audio.play(this.mapMusic);
     if (m.healPoint) this.state.heal = { map: id, x, y };
     if (SHOW_NAME.has(m.type) && (!prev || prev.name !== m.name)) banner(m.name);
+    // prepara os retratos 3D do time e das feras daqui (sem travar a abertura das batalhas)
+    try {
+      const want = this.state.party.map((x) => ({ id: x.species, back: true }));
+      for (const list of Object.values(m.enc || {})) if (Array.isArray(list)) for (const e of list) want.push({ id: e[0] });
+      prewarm(want);
+    } catch {}
   }
 
   restoreMusic() {

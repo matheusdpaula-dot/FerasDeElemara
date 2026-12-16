@@ -1,7 +1,7 @@
 // O mundo em 3D. Lê o mesmo mapa de texto do jogo e monta: chão com as texturas dos ladrilhos, árvores, pedras,
 // casas com telhado, água, grama alta que balança, móveis, pessoas, feras lendárias e itens. A lógica do jogo
 // continua toda em World (world.js); aqui é só o desenho. 1 ladrilho = 1 unidade; o mapa (x, y) vira (x, z).
-import { THREE, Builder, GEO, mat, between, roundedBox, extruded, starPts, mix, hash } from './kit.js';
+import { THREE, Builder, GEO, mat, between, roundedBox, extruded, starPts, mix, hash, lowDetail } from './kit.js';
 import { TS, LEGEND, tileSource } from '../art/tiles.js';
 import { MAPS } from '../world/maps.js';
 import { buildHuman, poseHuman } from './human3d.js';
@@ -9,6 +9,8 @@ import { buildCreature } from './creature3d.js';
 import { SQ_BY_ID } from '../data/sidequests.js';
 
 const OUT = '#1d1b2e';
+const TRUNK = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true);
+const ICO0 = new THREE.IcosahedronGeometry(1, 0);
 const DIR_YAW = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
 
 // altura das caixas (ladrilhos que viram blocos)
@@ -27,12 +29,23 @@ export class World3D {
     this.w = world;
     this.canvas = canvas;
     this.atlas = atlas;
-    const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const dpr = window.devicePixelRatio || 1;
+    // em telas de alta densidade (iPhone) o serrilhado quase não aparece: dispensa o antisserrilhado, que pesa muito
+    const r = new THREE.WebGLRenderer({ canvas, antialias: dpr < 2, alpha: false, stencil: false, powerPreference: 'high-performance' });
+    // qualidade que se ajusta sozinha: começa na resolução máxima e baixa se o aparelho não der conta de 60 quadros
+    this.maxPR = Math.min(dpr, 2);
+    this.pr = this.maxPR;
+    this.minPR = Math.min(this.maxPR, 0.75);
+    this.capPR = this.maxPR;
+    this.perf = { last: 0, acc: 0, n: 0, good: 0, bad: 0, capT: 0 };
+    r.setPixelRatio(this.pr);
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.NeutralToneMapping;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
+    r.shadowMap.autoUpdate = false; // a sombra só é refeita quando algo se mexe
+    this.shadowDirty = true;
+    this.shadowKey = '';
     this.r = r;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 120);
@@ -41,7 +54,18 @@ export class World3D {
     this.tex.minFilter = THREE.NearestMipmapLinearFilter;
     this.tex.colorSpace = THREE.SRGBColorSpace;
     this.tex.anisotropy = 4;
-    this.tileMat = new THREE.MeshStandardMaterial({ map: this.tex, vertexColors: true, roughness: 0.92 });
+    // Lambert: mesma cara fosca, bem mais barato que o material físico
+    this.tileMat = new THREE.MeshLambertMaterial({ map: this.tex, vertexColors: true });
+    this.lamberts = new Map();
+    this.stamp = 0;
+    this._goal = new THREE.Vector3();
+    this._v = new THREE.Vector3();
+    this._ow = 240;
+    this._oh = 176;
+    this.proj = (wx, wy, h = 0) => {
+      const v = this._v.set(wx / TS, h, wy / TS).project(this.camera);
+      return [((v.x + 1) / 2) * this._ow, ((1 - v.y) / 2) * this._oh, v.z < 1];
+    };
     this.uTime = { value: 0 };
     this.ents = new Map();
     this.items = new Map();
@@ -71,19 +95,70 @@ export class World3D {
     this.sun.shadow.normalBias = 0.03;
     this.scene.add(this.sun);
     this.scene.add(this.sun.target);
+    // a lanterna só entra na cena quando acesa (cada luz presente pesa em todo o desenho)
     this.lamp = new THREE.PointLight(0xffd9a0, 0, 7, 1.6);
-    this.scene.add(this.lamp);
   }
 
   resize() {
-    const rect = this.canvas.getBoundingClientRect();
-    const w = Math.max(1, Math.round(rect.width));
-    const h = Math.max(1, Math.round(rect.height));
+    const w = Math.max(1, this.canvas.clientWidth);
+    const h = Math.max(1, this.canvas.clientHeight);
     if (w === this.size[0] && h === this.size[1]) return;
     this.size = [w, h];
     this.r.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+  }
+
+  setPR(pr) {
+    if (Math.abs(pr - this.pr) < 0.01) return;
+    this.pr = pr;
+    this.r.setPixelRatio(pr);
+    this.size = [0, 0];
+    this.resize();
+  }
+
+  /** Mede o tempo real entre quadros e ajusta a resolução: cai rápido quando pesa, sobe devagar quando sobra. */
+  adapt(now) {
+    const P = this.perf;
+    const fdt = P.last ? (now - P.last) / 1000 : 0;
+    P.last = now;
+    if (fdt <= 0 || fdt > 0.25) return; // aba escondida, batalha, troca de mapa: não conta
+    P.acc += fdt;
+    P.n++;
+    if (P.acc < 1.2) return;
+    const avg = P.acc / P.n;
+    P.acc = 0;
+    P.n = 0;
+    if (now > P.capT) this.capPR = this.maxPR;
+    if (avg > 1 / 50) {
+      P.good = 0;
+      if (this.pr > this.minPR + 0.01) {
+        // não volta a esse nível por um tempo (evita ficar oscilando)
+        this.capPR = this.pr - 0.25;
+        P.capT = now + 25000;
+        this.setPR(Math.max(this.minPR, this.pr - (avg > 1 / 35 ? 0.5 : 0.25)));
+      } else if (this.sun.castShadow && avg > 1 / 45 && ++P.bad >= 3) {
+        this.sun.castShadow = false; // último recurso (lento mesmo na menor resolução): sem sombras
+      }
+    } else if (avg < 1 / 57) {
+      P.bad = 0;
+      if (++P.good >= 4 && this.pr < Math.min(this.maxPR, this.capPR) - 0.01) {
+        P.good = 0;
+        this.setPR(Math.min(this.maxPR, this.capPR, this.pr + 0.25));
+      }
+    }
+  }
+
+  /** Versão Lambert (mais barata) de um material do kit, para os objetos do cenário. */
+  lambert(mtl) {
+    if (!mtl || mtl.isMeshLambertMaterial || mtl.isMeshBasicMaterial || mtl.transparent) return mtl;
+    let l = this.lamberts.get(mtl);
+    if (!l) {
+      l = new THREE.MeshLambertMaterial({ vertexColors: mtl.vertexColors, color: mtl.color, emissive: mtl.emissive, emissiveIntensity: mtl.emissiveIntensity });
+      l.userData.shared = true;
+      this.lamberts.set(mtl, l);
+    }
+    return l;
   }
 
   // ------------------------------------------------------------------------------------------- montagem do mapa
@@ -110,8 +185,8 @@ export class World3D {
     if (this.mapGroup) {
       this.scene.remove(this.mapGroup);
       this.mapGroup.traverse((o) => {
-        if (o.geometry) o.geometry.dispose();
-        if (o.material && o.material !== this.tileMat && !o.material.userData.shared) {
+        if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();
+        if (o.material && o.material.userData.own) {
           if (o.material.map && o.material.map !== this.tex) o.material.map.dispose();
           o.material.dispose();
         }
@@ -246,10 +321,22 @@ export class World3D {
     for (let y = -margin; y < m.h + margin; y++) for (let x = -margin; x < m.w + margin; x++) if (LEGEND[this.charAt(m, x, y)]?.water) waterTiles.push([x, y]);
     if (waterTiles.length) G.add(this.waterSheet(waterTiles));
 
-    for (const [kind, list] of Object.entries(inst)) G.add(...this.instanced(kind, list, snowy));
+    // em blocos de 6×6 ladrilhos: o que está fora da tela (e da sombra) nem vai para a placa de vídeo
+    for (const [kind, list] of Object.entries(inst)) {
+      const chunks = new Map();
+      for (const it of list) {
+        const k = `${Math.floor(it.x / 6)},${Math.floor(it.y / 6)}`;
+        if (!chunks.has(k)) chunks.set(k, []);
+        chunks.get(k).push(it);
+      }
+      for (const part of chunks.values()) G.add(...this.instanced(kind, part, snowy));
+    }
     const props = B.build();
     props.traverse((o) => {
-      if (o.isMesh) o.receiveShadow = true;
+      if (o.isMesh) {
+        o.receiveShadow = true;
+        o.material = this.lambert(o.material);
+      }
     });
     G.add(props);
     for (const s of signs3d) G.add(s);
@@ -267,7 +354,17 @@ export class World3D {
     this.hemi.groundColor.set(indoor ? 0x6b5640 : cave ? 0x3a2e22 : snowy ? 0xb8c8e0 : 0x7a8a5a);
     this.sun.intensity = indoor ? 1.3 : cave ? 1.4 : 2.5;
     this.lamp.intensity = dark || cave ? 6 : indoor ? 1.5 : 0;
+    if (this.lamp.intensity > 0) this.scene.add(this.lamp);
+    else this.scene.remove(this.lamp);
+    // o cenário não se mexe: calcula as posições uma vez só
+    G.updateMatrixWorld(true);
+    G.traverse((o) => {
+      o.matrixAutoUpdate = false;
+      o.matrixWorldAutoUpdate = false;
+    });
     this.frame = -1;
+    this.shadowDirty = true;
+    this.perf.last = 0; // a montagem demora: não conta como quadro lento
   }
 
   /** Telhado: caixa até a altura da parede + rampa em duas águas no sentido norte–sul. */
@@ -388,6 +485,10 @@ export class World3D {
     const out = [];
     const m4 = new THREE.Matrix4();
     const color = new THREE.Color();
+    const pv = new THREE.Vector3();
+    const qv = new THREE.Quaternion();
+    const ev = new THREE.Euler();
+    const sv = new THREE.Vector3();
     for (const { geo, mat: material, cast } of parts) {
       const mesh = new THREE.InstancedMesh(geo, material, list.length);
       list.forEach((it, i) => {
@@ -395,9 +496,9 @@ export class World3D {
         const jitter = kind === 'grass' ? 0.06 : 0.12;
         const sc = kind === 'grass' ? 0.85 + s * 0.35 : 0.88 + ((s * 7) % 1) * 0.3;
         m4.compose(
-          new THREE.Vector3(it.x + 0.5 + (s - 0.5) * jitter, 0, it.y + 0.5 + (((s * 13) % 1) - 0.5) * jitter),
-          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, s * Math.PI * 2, 0)),
-          new THREE.Vector3(sc, sc * (kind === 'tree' || kind === 'pine' ? 0.9 + ((s * 3) % 1) * 0.25 : 1), sc),
+          pv.set(it.x + 0.5 + (s - 0.5) * jitter, 0, it.y + 0.5 + (((s * 13) % 1) - 0.5) * jitter),
+          qv.setFromEuler(ev.set(0, s * Math.PI * 2, 0)),
+          sv.set(sc, sc * (kind === 'tree' || kind === 'pine' ? 0.9 + ((s * 3) % 1) * 0.25 : 1), sc),
         );
         mesh.setMatrixAt(i, m4);
         if (it.color) mesh.setColorAt(i, color.set(it.color));
@@ -407,6 +508,7 @@ export class World3D {
       mesh.receiveShadow = true;
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.computeBoundingSphere();
       out.push(mesh);
     }
     return out;
@@ -418,16 +520,17 @@ export class World3D {
     if (this.kindCache[key]) return this.kindCache[key];
     const B = new Builder();
     if (kind === 'tree') {
-      B.add(GEO.cyl, '#7a4b2a', { p: [0, 0.32, 0], s: [0.09, 0.64, 0.09] });
+      // tronco sem tampas e copas com poucas faces: aparecem centenas de árvores ao mesmo tempo
+      B.add(TRUNK, '#7a4b2a', { p: [0, 0.32, 0], s: [0.09, 0.64, 0.09] });
       const g1 = snowy ? '#3f7a52' : '#3c9440';
       const g2 = snowy ? '#5a9470' : '#58b24e';
       B.add(GEO.ico, g1, { p: [0, 0.82, 0], s: [0.46, 0.4, 0.46] });
       B.add(GEO.ico, g2, { p: [0.16, 1.08, 0.08], s: [0.32, 0.3, 0.32] });
-      B.add(GEO.ico, g1, { p: [-0.16, 1.0, -0.1], s: [0.3, 0.28, 0.3] });
-      B.add(GEO.ico, g2, { p: [0, 1.28, 0], s: [0.22, 0.22, 0.22] });
+      B.add(ICO0, g1, { p: [-0.16, 1.0, -0.1], r: [0.4, 0.7, 0], s: [0.3, 0.28, 0.3] });
+      B.add(ICO0, g2, { p: [0, 1.28, 0], r: [0.2, 1.1, 0.3], s: [0.22, 0.22, 0.22] });
       if (snowy) B.add(GEO.ico, '#f4f8ff', { p: [0, 1.36, 0], s: [0.18, 0.1, 0.18] });
     } else if (kind === 'pine') {
-      B.add(GEO.cyl, '#6b4423', { p: [0, 0.18, 0], s: [0.08, 0.36, 0.08] });
+      B.add(TRUNK, '#6b4423', { p: [0, 0.18, 0], s: [0.08, 0.36, 0.08] });
       for (const [y, r, h] of [[0.55, 0.42, 0.5], [0.88, 0.33, 0.45], [1.18, 0.23, 0.42]]) {
         B.add(GEO.cone, '#2f6e3c', { p: [0, y, 0], s: [r, h, r] });
         if (snowy) B.add(GEO.cone, '#f4f8ff', { p: [0, y + h * 0.22, 0], s: [r * 0.55, h * 0.45, r * 0.55] });
@@ -460,8 +563,9 @@ export class World3D {
     const group = B.build();
     const parts = [];
     group.children.forEach((mesh) => {
-      let material = mesh.material;
+      let material = this.lambert(mesh.material);
       if (kind === 'grass') material = this.grassMaterial();
+      mesh.geometry.userData.shared = true;
       parts.push({ geo: mesh.geometry, mat: material, cast: kind !== 'grass' });
     });
     this.kindCache[key] = parts;
@@ -470,7 +574,7 @@ export class World3D {
 
   grassMaterial() {
     if (this._grassMat) return this._grassMat;
-    const mtl = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
+    const mtl = new THREE.MeshLambertMaterial({ vertexColors: true });
     const uTime = this.uTime;
     mtl.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = uTime;
@@ -494,9 +598,11 @@ export class World3D {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.computeVertexNormals();
-    const mtl = new THREE.MeshStandardMaterial({ color: 0x7cc8ff, transparent: true, opacity: 0.32, roughness: 0.08, metalness: 0.15, depthWrite: false });
+    const mtl = this._waterMat || new THREE.MeshStandardMaterial({ color: 0x7cc8ff, transparent: true, opacity: 0.32, roughness: 0.08, metalness: 0.15, depthWrite: false });
+    this._waterMat = mtl;
+    mtl.userData.shared = true;
     const uTime = this.uTime;
-    mtl.onBeforeCompile = (sh) => {
+    if (!mtl.onBeforeCompile.wired) mtl.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = uTime;
       sh.vertexShader = 'uniform float uTime;\nvarying vec3 vW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;\ntransformed.y += sin(uTime*1.6 + position.x*1.3 + position.z*0.9)*0.02;');
       sh.fragmentShader = 'uniform float uTime;\nvarying vec3 vW;\n' + sh.fragmentShader.replace(
@@ -507,6 +613,7 @@ export class World3D {
         gl_FragColor.a += sp * 0.4;`,
       );
     };
+    mtl.onBeforeCompile.wired = true;
     const mesh = new THREE.Mesh(g, mtl);
     mesh.receiveShadow = true;
     return mesh;
@@ -542,7 +649,9 @@ export class World3D {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 4;
       const hgt = 0.46;
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry((hgt * tw) / 72, hgt), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+      const mtl = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
+      mtl.userData.own = true;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry((hgt * tw) / 72, hgt), mtl);
       mesh.position.set(w.x + 0.5, WALL_BASE + 0.05, w.y + 1.08);
       G.add(mesh);
     }
@@ -557,7 +666,7 @@ export class World3D {
     let obj;
     const look = e.look || 'man';
     if (typeof look === 'string' && look.startsWith('mon:')) {
-      const c = buildCreature(look.slice(4));
+      const c = lowDetail(() => buildCreature(look.slice(4)));
       c.rotation.y = -Math.PI / 2; // o modelo olha para +X; aqui "baixo" é olhar para a câmera
       c.scale.multiplyScalar(1.15);
       obj = new THREE.Group();
@@ -566,7 +675,7 @@ export class World3D {
     } else if (look === 'none') {
       obj = new THREE.Group();
     } else {
-      obj = buildHuman(look);
+      obj = lowDetail(() => buildHuman(look));
       obj.scale.multiplyScalar(1.22);
     }
     obj.traverse((o) => {
@@ -598,14 +707,15 @@ export class World3D {
   itemObj(it) {
     let o = this.items.get(it.id);
     if (o) return o;
-    const B = new Builder();
-    B.add(GEO.sphere, '#7dd3fc', { s: 0.17 }, 'gloss');
-    B.add(GEO.torus, '#f5b301', { r: [Math.PI / 2, 0, 0], s: [0.175, 0.175, 0.35] }, 'gloss');
-    B.add(GEO.sphereLo, '#ffffff', { p: [-0.06, 0.08, 0.1], s: 0.04 }, 'glow');
-    o = B.build();
-    o.traverse((c) => {
-      if (c.isMesh) c.castShadow = true;
-    });
+    if (!this._itemProto) {
+      const B = new Builder();
+      B.add(GEO.sphere, '#7dd3fc', { s: 0.17 }, 'gloss');
+      B.add(GEO.torus, '#f5b301', { r: [Math.PI / 2, 0, 0], s: [0.175, 0.175, 0.35] }, 'gloss');
+      B.add(GEO.sphereLo, '#ffffff', { p: [-0.06, 0.08, 0.1], s: 0.04 }, 'glow');
+      this._itemProto = B.build();
+      this._itemProto.traverse((c) => (c.castShadow = false));
+    }
+    o = this._itemProto.clone(); // mesma geometria, sem montar de novo
     o.position.set(it.x + 0.5, 0.25, it.y + 0.5);
     this.scene.add(o);
     this.items.set(it.id, o);
@@ -622,9 +732,13 @@ export class World3D {
     if (!m || !p) return null;
     if (this.mapId !== m.id || this.mapRef !== m) {
       this.mapRef = m;
-      this.build(m);
+      lowDetail(() => this.build(m));
     }
+    this.adapt(performance.now());
     this.resize();
+    this._ow = overlayW;
+    this._oh = overlayH;
+    let shadow = this.shadowDirty;
     const time = w.time;
     this.uTime.value = time;
     // ladrilhos animados (água, lava…)
@@ -640,25 +754,35 @@ export class World3D {
       uvA.needsUpdate = true;
     }
     // pessoas
-    const seen = new Set();
+    const stamp = ++this.stamp;
     const st = w.st;
     const fl = (st && st.flags) || {};
-    for (const e of [...w.npcs, p]) {
-      seen.add(e);
+    const list = w.npcs;
+    for (let i = 0; i <= list.length; i++) {
+      const e = i < list.length ? list[i] : p;
+      const known = this.ents.has(e);
       const rec = this.entityObj(e);
+      rec.stamp = stamp;
+      if (!known || e.moving || e.hop) shadow = true;
       const o = rec.model;
       rec.obj.position.set(e.px / TS + 0.5, (e.hop || 0) / TS, e.py / TS + 0.5);
       const want = DIR_YAW[e.dir] ?? 0;
       let d = want - o.rotation.y;
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
-      o.rotation.y += d * Math.min(1, dt * 16);
+      if (Math.abs(d) > 0.002) {
+        o.rotation.y += d * Math.min(1, dt * 16);
+        shadow = true;
+      }
       if (o.userData.rig) {
         poseHuman(o, e.moving, e.t || 0, e.alt, time + (e === p ? 0 : e.x * 0.37 + e.y * 0.61));
         // de frente para a câmera, a cabeça levanta um pouco (o rosto aparece visto de cima)
         o.userData.rig.head.rotation.x = -0.3 * Math.max(0, Math.cos(o.rotation.y));
       }
-      else if (o.userData.float) o.position.y = 0.15 + Math.sin(time * 2.4) * 0.06;
+      else if (o.userData.float) {
+        o.position.y = 0.15 + Math.sin(time * 2.4) * 0.06;
+        shadow = true;
+      }
       if (rec.mark) {
         const q = rec.q;
         rec.mark.visible = !fl[`${q.id}_on`] && !fl[`${q.id}_ok`] && (!q.req || fl[q.req]) && w.g.lock === 0;
@@ -667,9 +791,10 @@ export class World3D {
       }
     }
     for (const [e, rec] of this.ents) {
-      if (!seen.has(e)) {
+      if (rec.stamp !== stamp) {
         this.scene.remove(rec.obj);
         this.ents.delete(e);
+        shadow = true;
       }
     }
     // itens
@@ -697,18 +822,21 @@ export class World3D {
     const fovH = 2 * Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * aspect);
     const dist = viewW / 2 / Math.tan(fovH / 2);
     const pitch = small ? 0.92 : 0.8; // inclinação (rad acima do horizonte)
-    const goal = new THREE.Vector3(tx, 0, tz);
+    const goal = this._goal.set(tx, 0, tz);
     if (!this.camInit || this.camMap !== m.id) {
       this.camTarget.copy(goal);
       this.camInit = true;
       this.camMap = m.id;
-    } else this.camTarget.lerp(goal, Math.min(1, dt * 10));
+    } else {
+      this.camTarget.lerp(goal, Math.min(1, dt * 10));
+      if (this.camTarget.distanceToSquared(goal) < 1e-6) this.camTarget.copy(goal);
+    }
     const t = this.camTarget;
     if (this.scene.fog) {
       this.scene.fog.near = dist * 1.05;
       this.scene.fog.far = dist * 2.1;
     }
-    this.camera.far = dist * 3;
+    this.camera.far = this.scene.fog ? dist * 2.15 : dist * 3; // além da neblina nada aparece: nem desenha
     this.camera.updateProjectionMatrix();
     this.camera.position.set(t.x, t.y + Math.sin(pitch) * dist, t.z + Math.cos(pitch) * dist);
     this.camera.lookAt(t.x, t.y, t.z);
@@ -718,14 +846,17 @@ export class World3D {
     this.sun.target.position.set(t.x, 0, t.z);
     this.sun.target.updateMatrixWorld();
     this.lamp.position.set(p.px / TS + 0.5, 1.6, p.py / TS + 0.5);
+    // sombra: refeita só quando a câmera anda ou alguém se mexe (parado, reaproveita a do quadro anterior)
+    const key = `${t.x.toFixed(3)},${t.z.toFixed(3)}`;
+    if (key !== this.shadowKey) {
+      this.shadowKey = key;
+      shadow = true;
+    }
+    this.r.shadowMap.needsUpdate = shadow;
+    this.shadowDirty = false;
     this.r.render(this.scene, this.camera);
     // projeção para o canvas 2D (mesmo tamanho lógico de antes)
-    const cam = this.camera;
-    const v = new THREE.Vector3();
-    return (wx, wy, h = 0) => {
-      v.set(wx / TS, h, wy / TS).project(cam);
-      return [((v.x + 1) / 2) * overlayW, ((1 - v.y) / 2) * overlayH, v.z < 1];
-    };
+    return this.proj;
   }
 
   dispose() {
