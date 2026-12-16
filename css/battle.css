@@ -945,3 +945,9 @@
 .bt-field .bt-bg { top: calc(-1 * var(--bt-dy, 0px)); }
 /* os efeitos (Orbe, golpes) ficam fora da cena, com posições medidas na tela inteira, e acima das caixas de vida */
 .bt-fx { z-index: 4; }
+
+/* caixas de informação menores; a da sua fera fica logo acima do texto (na área livre do visor alto) */
+.bt-info { scale: 0.84; }
+.bt-info.enemy { transform-origin: 0 0; }
+.bt-info.player { top: auto; bottom: 25cqw; translate: none; transform-origin: 100% 100%; }
+.bt-balls.player { top: auto; bottom: 25.5cqw; translate: none; }
