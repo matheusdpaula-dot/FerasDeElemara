@@ -1,5 +1,7 @@
 // Missões do diário. desc = o que fazer; done = texto quando concluída. O estado fica em game.state.quests
 // (id → 'ativa' | 'feita'). A ordem deste objeto é a ordem em que aparecem no menu.
+import { SIDEQUESTS } from './sidequests.js';
+
 export const QUESTS = {
   q_carta: {
     title: 'A carta da Anciã',
@@ -87,3 +89,6 @@ export const QUESTS = {
     done: 'Você encontrou as quatro lendas. Elemara nunca mais será a mesma!',
   },
 };
+
+// missões dos lugares (js/data/sidequests.js)
+for (const q of SIDEQUESTS) QUESTS[q.id] = { title: q.title, desc: q.desc, done: q.done };

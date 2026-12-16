@@ -2,6 +2,7 @@
 // team: [[espécie | '@lia', nível], ...] · intro/after: texto ou lista (ditos pelo domador) · lose: frase da derrota.
 // music: 'trainer' (padrão) | 'eclipse' | 'boss' · bg: fundo da batalha (opcional; sem ele vale o do mapa).
 // Falas podem usar {nome}, {inicial} e {lia_inicial}.
+import { SQ_TRAINERS } from '../data/sidequests.js';
 
 export const TRAINERS = {
   // =============================================================================================== LIA (rival)
@@ -1114,6 +1115,7 @@ export const TRAINERS = {
     after: 'Desde aquele dia no Bosque, nunca mais esqueci as poções. Só o lanche. Ninguém é perfeito.',
   },
 };
+Object.assign(TRAINERS, SQ_TRAINERS);
 
 /** Prêmio em dinheiro de um domador (com segurança, caso falte). */
 export function trainerPrize(t) {

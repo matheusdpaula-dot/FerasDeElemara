@@ -1,0 +1,617 @@
+// Missões secundárias dos lugares de Elemara: duas por lugar (cidade, rota, caverna…). Só dados: quem pede,
+// onde fica, o que precisa e o que ganha. O motor que vira conversa fica em js/world/story/sidegen.js; os mapas,
+// o guia, o diário e a bolsa leem daqui.
+//
+// kind: fetch (achar um item no mapa e trazer) · catch (capturar uma espécie) · show (ter fera de um tipo no time)
+//       level (ter fera em tal nível) · count (feras diferentes capturadas) · battle (vencer quem pede)
+//       deliver (quem pede entrega um item para outra pessoa, que dá o prêmio)
+// npc: a pessoa nova, posta no mapa pelo x,y. req: marca da história que precisa estar ligada para começar.
+// reward: { items: [[item, n]], money, mon: [espécie, nível] }.
+
+export const SQ_ITEMS = {
+  sq_semente: { name: 'Semente Dourada', kind: 'key', desc: 'Uma semente que brilha como uma moedinha. Dizem que dá flores cantoras.' },
+  sq_oculos: { name: 'Óculos da Vovó', kind: 'key', desc: 'Óculos redondos, com um remendo de fita no meio.' },
+  sq_paomel: { name: 'Pão de Mel', kind: 'key', desc: 'Um pão de mel cheiroso, embrulhado em papel de pão. Não coma!' },
+  sq_bussola: { name: 'Bússola do Fred', kind: 'key', desc: 'Uma bússola de escoteiro. A agulha aponta para o norte… quase sempre.' },
+  sq_pa: { name: 'Pá de Brinquedo', kind: 'key', desc: 'Uma pazinha vermelha de praia, toda arranhada de tanto castelo.' },
+  sq_marmita: { name: 'Marmita da Filó', kind: 'key', desc: 'Uma marmita quentinha de peixe com pirão. O cheiro atravessa a tampa.' },
+  sq_picareta: { name: 'Picareta de Ouro', kind: 'key', desc: 'A picareta da sorte do Mineiro Tião. Pesada, brilhante e meio torta.' },
+  sq_martelo: { name: 'Martelo de Cristal', kind: 'key', desc: 'Um martelinho transparente, gelado ao toque. Usado para esculpir gelo.' },
+  sq_cantil: { name: 'Cantil do Otto', kind: 'key', desc: 'Um cantil de couro com o nome OTTO escrito à mão. Está vazio, coitado.' },
+  sq_tabua: { name: 'Tábua Antiga', kind: 'key', desc: 'Uma placa de pedra com desenhos de feras que ninguém conhece.' },
+  sq_cha: { name: 'Chá de Hortelã', kind: 'key', desc: 'Um pacote de folhas de hortelã do Oásis. Refresca até o pensamento.' },
+  sq_lirio: { name: 'Lírio do Brejo', kind: 'key', desc: 'Uma flor branca que só cresce na lama. Cheira a chuva e a remédio.' },
+  sq_relogio: { name: 'Relógio de Bolso', kind: 'key', desc: 'Um relógio antigo, parado às 3h17. Tem uma foto dentro da tampa.' },
+  sq_carvao: { name: 'Carvão Raro', kind: 'key', desc: 'Um pedaço de carvão que nunca esfria. Bom para forjas exigentes.' },
+};
+
+export const SIDEQUESTS = [
+  // ============================================================ Vila Aurora
+  {
+    id: 'sq_jardim', map: 'aurora', kind: 'fetch', item: 'sq_semente', at: [2, 12],
+    npc: { name: 'Jardineira Clara', look: 'woman', x: 17, y: 15, dir: 'left' },
+    title: 'A semente dourada',
+    desc: 'A Jardineira Clara perdeu uma Semente Dourada em algum canto de Vila Aurora.',
+    done: 'A semente foi plantada! Dizem que, quando florescer, vai cantar o seu nome.',
+    reward: { items: [['pocao', 3], ['orbe', 2]] },
+    intro: [
+      'Ai, minha semente! Você viu uma semente brilhando por aí? Parece uma moedinha, mas é uma semente.',
+      'É uma Semente Dourada. Dizem que dá flores que cantam. Eu tropecei e ela rolou para o lado oeste da vila.',
+      'Se achar, traz pra mim? As minhas flores atuais não cantam nada. Só ficam paradas, julgando.',
+    ],
+    wait: ['A semente rolou para o lado oeste da vila. Ela brilha! Não tem como errar. Quer dizer, tem, mas não erre.'],
+    ok: ['A MINHA SEMENTE! Vou plantar agora mesmo, com adubo de luxo e uma musiquinha de fundo.', 'Toma, para a sua jornada. Uma jardineira nunca esquece quem salva uma flor.'],
+    after: ['A semente já brotou! Ontem ela fez “lá-lá”. Ou foi o vento. Prefiro achar que foi ela.'],
+  },
+  {
+    id: 'sq_pedrinho', map: 'aurora', kind: 'level', level: 8, req: 'inicial',
+    npc: { name: 'Pedrinho', look: 'kid', x: 15, y: 7, dir: 'down' },
+    title: 'A fera forte do Pedrinho',
+    desc: 'O Pedrinho, de Vila Aurora, quer ver uma fera de nível 8 ou mais. Treine o seu time e volte.',
+    done: 'O Pedrinho viu a sua fera treinada e ficou de queixo caído. Ganhou um fã!',
+    reward: { items: [['orbe', 3]] },
+    locked: ['Quando eu crescer, vou ter uma fera ENORME. Por enquanto tenho uma pedra. O nome dela é Pedrona.'],
+    intro: [
+      'Você tem uma fera?! Que legal! Mas ela é FORTE? Tipo, forte de verdade?',
+      'Meu primo disse que fera forte é de nível 8 pra cima. Treina a sua e volta pra me mostrar?',
+    ],
+    wait: ['Nível 8! É só lutar na grama alta da Rota 1. Eu iria junto, mas a minha mãe disse “nem pensar”.'],
+    ok: ['UAU! Olha o tamanho dessa fera! Olha a pose! Olha… ela piscou pra mim!', 'Toma, são as Orbes que eu juntei. Eu ia usar na Pedrona, mas ela não cabe.'],
+    after: ['Contei pra escola inteira que eu conheço você. Ninguém acreditou. Volta lá comigo um dia?'],
+  },
+
+  // ============================================================ Rota 1
+  {
+    id: 'sq_duda', map: 'rota1', kind: 'catch', species: 'petalim',
+    npc: { name: 'Observador Duda', look: 'boy', x: 14, y: 12, dir: 'left' },
+    title: 'O caderno do Duda',
+    desc: 'O Observador Duda quer desenhar um Petalim. Capture um na grama alta da Rota 1.',
+    done: 'O Duda desenhou o seu Petalim. Ficou parecendo uma batata com pétalas, mas ele amou.',
+    reward: { items: [['pocao', 2], ['antidoto', 2]] },
+    intro: [
+      'Shhh! Estou observando feras. Já desenhei um Pipilo, um Roedim e uma pedra que eu achei que era fera.',
+      'Falta um Petalim. Toda vez que chego perto, ele foge. Você captura um e me deixa desenhar?',
+    ],
+    wait: ['Petalins gostam da grama alta da Rota 1. São rosinhas e tímidos. Igual a mim no primeiro dia de aula.'],
+    ok: ['Um Petalim! Fica paradinho… isso… pronto! Obra-prima!', 'Toma, umas coisinhas que eu levo para emergências. A maior emergência é ficar sem desenho.'],
+    after: ['Meu caderno já tem doze feras! E três pedras. As pedras estão numa seção especial.'],
+  },
+  {
+    id: 'sq_oculos', map: 'rota1', kind: 'fetch', item: 'sq_oculos', at: [2, 18],
+    npc: { name: 'Vovó Quitéria', look: 'woman', x: 17, y: 25, dir: 'left' },
+    title: 'Os óculos da Vovó',
+    desc: 'A Vovó Quitéria perdeu os óculos na Rota 1. Sem eles, ela confunde Roedim com chinelo.',
+    done: 'A Vovó Quitéria voltou a enxergar. Primeira coisa que viu: você. Ficou feliz com a vista.',
+    reward: { items: [['superpocao', 1]], money: 300 },
+    intro: [
+      'Quem está aí? É uma pessoa ou um arbusto educado? Perdi os meus óculos, não enxergo nada.',
+      'Um Roedim pulou em mim e eles voaram. Caíram lá pro lado oeste da rota, acho. Ou foi pro céu.',
+      'Você acha pra mim, querida criatura de formato indefinido?',
+    ],
+    wait: ['Os óculos caíram pro lado oeste. Ah, você ainda está aí? Desculpe, falei com uma árvore antes.'],
+    ok: ['Meus óculos! Ah, agora sim! Você é muito mais bonito do que aquele arbusto.', 'Toma, um agradinho. E um dinheirinho pro sorvete. Não conte pros seus pais.'],
+    after: ['Agora enxergo tudo! Inclusive que aquele Roedim está rindo de mim. Atrevido.'],
+  },
+
+  // ============================================================ Cidade Ventania
+  {
+    id: 'sq_paomel', map: 'ventania', kind: 'deliver', item: 'sq_paomel', req: 'moinho_livre',
+    npc: { name: 'Padeiro Joca', look: 'man', x: 4, y: 7, dir: 'right' },
+    to: { map: 'moinho', npc: 'ze', talk: 'seu_ze', name: 'Seu Zé', where: 'no Moinho' },
+    title: 'O pão de mel do Seu Zé',
+    desc: 'O Padeiro Joca fez um Pão de Mel especial para o Seu Zé. Leve até o Moinho!',
+    done: 'O Seu Zé comeu o pão de mel inteiro de uma vez e disse que o moinho girou mais feliz.',
+    reward: { items: [['orbegrande', 2]], money: 500 },
+    locked: ['O moinho parou e a minha farinha acabou. Sem farinha, sem pão. Sem pão, sem padeiro. Sem padeiro… tristeza.'],
+    intro: [
+      'O moinho voltou a girar! Fiz um Pão de Mel especial de agradecimento para o Seu Zé.',
+      'Mas não posso sair da padaria, o forno está ligado. Você leva até o Moinho pra mim? Sem dar mordida!',
+    ],
+    give: 'Pode ir! E se ele perguntar se tem cobertura extra, diga que sim. Tem.',
+    wait: ['O Seu Zé está no Moinho, lá no norte da cidade. E o cheirinho? Resiste, viu?'],
+    toOk: [
+      'Hã? Um Pão de Mel? Do Joca? Pra mim?! Ai, que homem bom. Que pão bom. Que dia bom!',
+      'Toma, leva isso como gorjeta. E diz pro Joca que a próxima farinha é por conta da casa.',
+    ],
+    after: ['O Seu Zé me mandou um saco de farinha e uma carta com três corações. Acho que ele gostou do pão.'],
+  },
+  {
+    id: 'sq_lola', map: 'ventania', kind: 'battle',
+    npc: { name: 'Pipoqueira Lola', look: 'woman', x: 25, y: 19, dir: 'left' },
+    team: [['roedim', 9], ['pipilo', 10]], prize: 400,
+    title: 'O desafio da Pipoqueira',
+    desc: 'A Pipoqueira Lola, de Cidade Ventania, desafia quem passar pela barraca dela.',
+    done: 'Você venceu a Lola! Ela prometeu pipoca de graça para sempre. Ou até acabar o milho.',
+    reward: { items: [['superpocao', 2]] },
+    intro: ['Pipoca quentinha! Doce, salgada ou com BATALHA? A especial da casa é com batalha.'],
+    ask: 'Vamos lutar? Se você vencer, ganha um prêmio. Se perder, ganha pipoca de consolação.',
+    no: 'Tudo bem! A barraca fica aqui. As feras também. E a pipoca está sempre estourando.',
+    lose: 'Explodi que nem milho na panela!',
+    battleAfter: 'Venha sempre! Minhas feras treinam pulando junto com a pipoca.',
+    ok: ['Ufa! Você estourou a minha defesa igual pipoca na panela!', 'Toma o seu prêmio. E um saquinho de pipoca. O prêmio de verdade é a pipoca, mas não conta.'],
+    after: ['Doce ou salgada? Hoje tem uma nova: sabor “vitória”. É a mesma de sempre, mas com orgulho.'],
+  },
+
+  // ============================================================ Bosque Sussurrante
+  {
+    id: 'sq_ulisses', map: 'bosque', kind: 'catch', species: 'vagalumim',
+    npc: { name: 'Botânico Ulisses', look: 'scientist', x: 11, y: 4, dir: 'down' },
+    title: 'Luz no Bosque',
+    desc: 'O Botânico Ulisses estuda os bichinhos que brilham. Capture um Vagalumim no Bosque Sussurrante.',
+    done: 'O Ulisses mediu o brilho do seu Vagalumim: 4 lanternas e meia! Recorde do bosque.',
+    reward: { items: [['repelente', 2], ['superpocao', 1]] },
+    intro: [
+      'Fascinante! Este bosque sussurra, sabia? São as folhas. Ou os Vagalumins cochichando. Estou investigando.',
+      'Para a minha pesquisa, preciso ver um Vagalumim de perto. Você captura um para mim?',
+    ],
+    wait: ['Vagalumins aparecem na grama alta do bosque. Eles têm uma luzinha no rabo. Muito prático para ler à noite.'],
+    ok: ['Olha esse brilho! Vou anotar: “luz amarelada, humor excelente, levemente convencido”.', 'Pela ciência, aceite isto. A ciência agradece. Eu também, que sou parte da ciência.'],
+    after: ['Descobri que os Vagalumins piscam mais quando alguém canta. Já cantei a noite toda. Estou rouco.'],
+  },
+  {
+    id: 'sq_bussola', map: 'bosque', kind: 'fetch', item: 'sq_bussola', at: [23, 6],
+    npc: { name: 'Escoteiro Fred', look: 'kid', x: 26, y: 17, dir: 'left' },
+    title: 'A bússola do escoteiro',
+    desc: 'O Escoteiro Fred perdeu a bússola no Bosque Sussurrante e agora está um pouquinho perdido.',
+    done: 'O Fred achou o norte de novo. Também achou o almoço, que estava no sul. Missão cumprida!',
+    reward: { items: [['orbe', 4]] },
+    intro: [
+      'Eu NÃO estou perdido. Escoteiro nunca se perde. Escoteiro só fica… temporariamente sem direção.',
+      'Minha bússola caiu quando um Faiscol me deu um choquinho. Acho que ficou lá pro nordeste do bosque.',
+      'Você busca pra mim? Eu até iria, mas não sei onde fica o nordeste. Por causa da bússola. Entendeu?',
+    ],
+    wait: ['A bússola caiu no nordeste do bosque. Nordeste é… é pra lá. Ou pra lá. Para de me olhar assim.'],
+    ok: ['Minha bússola! O norte voltou! Que saudade que eu estava do norte.', 'Toma, isso vale uma insígnia de escoteiro. Como eu não tenho insígnia, vão Orbes.'],
+    after: ['Agora eu nunca mais me perco. Ontem me perdi, mas foi de propósito. Para testar a bússola.'],
+  },
+
+  // ============================================================ Praia Coral
+  {
+    id: 'sq_kaka', map: 'praia', kind: 'show', el: 'agua',
+    npc: { name: 'Surfista Kaká', look: 'boy', x: 4, y: 7, dir: 'right' },
+    title: 'Parceiro de onda',
+    desc: 'O Surfista Kaká quer conhecer uma fera de Água. Leve uma no seu time até ele, na Praia Coral.',
+    done: 'O Kaká e a sua fera de Água pegaram uma onda juntos. Bom, a fera pegou. O Kaká caiu.',
+    reward: { items: [['superpocao', 2]] },
+    intro: [
+      'E aí, parceiro! O mar tá de boa hoje. Eu tô aprendendo a surfar com as feras, sacou?',
+      'Só que eu não tenho fera de Água. Se você tiver uma no time, traz aqui pra gente surfar junto?',
+    ],
+    wait: ['Fera de Água, parceiro! Tipo as que nadam, que borbulham, que espirram. Essas aí.'],
+    ok: ['Irado! Olha ela deslizando na onda! E eu aqui deslizando na areia de cara. Tá valendo!', 'Toma, parceiro. Pra quando a onda da batalha ficar forte.'],
+    after: ['Tô treinando todo dia. Já fico em pé na prancha por dois segundos inteiros. Recorde pessoal!'],
+  },
+  {
+    id: 'sq_castelo', map: 'praia', kind: 'fetch', item: 'sq_pa', at: [20, 2],
+    npc: { name: 'Arquiteta Mirela', look: 'girl', x: 37, y: 12, dir: 'left' },
+    title: 'O castelo de areia',
+    desc: 'A pequena Arquiteta Mirela perdeu a pá de brinquedo na Praia Coral e o castelo parou na metade.',
+    done: 'O castelo ficou pronto: três torres, um fosso e uma placa “proibido Cascarim”.',
+    reward: { items: [['orbegrande', 2]] },
+    intro: [
+      'Estou construindo o maior castelo de areia de Elemara. Já tenho o projeto, a areia e a vontade.',
+      'Só falta a minha pá. Um Plumim pegou ela e largou lá no norte da praia, perto da grama.',
+      'Você busca? A obra está parada e o Cascarim já está querendo morar no castelo sem pagar aluguel.',
+    ],
+    wait: ['A pá é vermelha e está no norte da praia. Ah, e cuidado com a grama alta: tem fera mordendo canela.'],
+    ok: ['A minha pá! Agora o castelo vai ter TRÊS torres. E uma ponte levadiça. De areia, mas levadiça.', 'Toma o seu pagamento de engenharia. Você é oficialmente sócio da obra.'],
+    after: ['O mar levou o castelo de ontem. Hoje faço outro, maior. O mar que me aguarde.'],
+  },
+
+  // ============================================================ Porto Maré
+  {
+    id: 'sq_nonato', map: 'porto', kind: 'catch', species: 'enguim', req: 'farol_ok',
+    npc: { name: 'Marujo Nonato', look: 'sailor', x: 12, y: 5, dir: 'down' },
+    title: 'A enguia do Nonato',
+    desc: 'O Marujo Nonato aposta que ninguém pesca um Enguim. Use a Vara de Pesca e capture um.',
+    done: 'O Nonato levou um choquinho do seu Enguim e ficou de cabelo em pé. Ele adorou.',
+    reward: { items: [['elixir', 1], ['superpocao', 1]] },
+    locked: ['Sem o farol, nenhum barco sai. Eu fico aqui contando gaivotas. Já são 412. Ou 413. Aquela ali conta duas.'],
+    intro: [
+      'Arrr! Marujo Nonato, às suas ordens! Quarenta anos de mar e nunca peguei um Enguim.',
+      'Eles dão choque, escapam do anzol e ainda fazem careta. Você pesca um e me mostra? Quero ver de perto!',
+    ],
+    wait: ['Enguins aparecem quando você pesca na água do porto ou da praia. São compridinhos e eletrizados.'],
+    ok: ['Um Enguim! Deixa eu fazer carinho… AI! Ai, ai! Que choque! Que fera maravilhosa!', 'Toma, marujo. Isso aí é tesouro de navio. Já está até meio salgado.'],
+    after: ['Meu cabelo ainda está em pé desde aquele choque. Os outros marujos acham que é moda. Agora todos usam.'],
+  },
+  {
+    id: 'sq_marmita', map: 'porto', kind: 'deliver', item: 'sq_marmita', req: 'farol_ok',
+    npc: { name: 'Cozinheira Filó', look: 'woman', x: 25, y: 21, dir: 'left' },
+    to: { map: 'casa_marinheiro', npc: 'capitao', talk: 'capita_iara', name: 'Capitã Iara', where: 'na Casa da Capitã' },
+    title: 'A marmita da Capitã',
+    desc: 'A Cozinheira Filó preparou o almoço da Capitã Iara. Leve a marmita até a casa dela, em Porto Maré.',
+    done: 'A Capitã Iara comeu tudo e disse que foi o melhor peixe com pirão dos sete mares.',
+    reward: { items: [['cordafuga', 1]], money: 600 },
+    locked: ['Com o farol apagado, os barcos não voltam, e eu fico sem peixe. Hoje o almoço é pirão de pirão.'],
+    intro: [
+      'Ô, criatura! Você aí! A Capitã Iara torceu o tornozelo e não pode vir buscar o almoço.',
+      'É peixe com pirão, o prato favorito dela. Leva lá na casa dela, aqui no porto? Rapidinho, que esfria!',
+    ],
+    give: 'Segura com as duas mãos! E nada de beliscar, que eu contei as postas.',
+    wait: ['A casa da Capitã fica aqui no porto. Corre, que pirão frio é tristeza servida no prato.'],
+    toOk: [
+      'Esse cheiro… peixe com pirão da Filó! Ah, que marujo bom você é!',
+      'Toma, pela entrega rápida. Na Marinha a gente chama isso de “missão de alta importância gastronômica”.',
+    ],
+    after: ['A Capitã mandou dizer que quer marmita todo dia. Você virou entregador oficial? Não? Pena.'],
+  },
+
+  // ============================================================ Caverna Eco
+  {
+    id: 'sq_raquel', map: 'caverna', kind: 'catch', species: 'cristalim',
+    npc: { name: 'Espeleóloga Raquel', look: 'hiker', x: 19, y: 2, dir: 'down' },
+    title: 'Cristais que andam',
+    desc: 'A Espeleóloga Raquel quer estudar um Cristalim. Capture um dentro da Caverna Eco.',
+    done: 'A Raquel descobriu que o Cristalim brilha mais quando ouve eco. A caverna inteira ficou iluminada.',
+    reward: { items: [['orbegrande', 3]] },
+    intro: [
+      'Oi! Oi! Oi! …Desculpa, é o eco. Sou a Raquel, estudo cavernas. Essa aqui repete tudo, até pensamento.',
+      'Dizem que tem um Cristalim por aqui: uma fera feita de cristal. Você captura um pra mim estudar?',
+    ],
+    wait: ['Cristalins andam pelo chão da caverna. Se brilhar e fizer “plim”, é ele. Se fizer “oi”, é o eco.'],
+    ok: ['Um Cristalim de verdade! Olha como a luz atravessa ele! Vou escrever um artigo. E um poema. E uma música.', 'Toma, por ajudar a ciência das cavernas. Eco, diga obrigada! …“obrigada, obrigada, obrigada”.'],
+    after: ['Meu artigo vai se chamar “O brilho do eco”. O eco já leu e disse “eco, eco”. Acho que aprovou.'],
+  },
+  {
+    id: 'sq_picareta', map: 'caverna', kind: 'fetch', item: 'sq_picareta', at: [22, 19],
+    npc: { name: 'Mineiro Tião', look: 'miner', x: 5, y: 17, dir: 'right' },
+    title: 'A picareta da sorte',
+    desc: 'O Mineiro Tião perdeu a Picareta de Ouro na Caverna Eco. Sem ela, ele diz que não acha nem pedra.',
+    done: 'Com a picareta de volta, o Tião achou três pedras preciosas no primeiro golpe. Sorte é sorte!',
+    reward: { items: [['reviver', 1], ['superpocao', 2]] },
+    intro: [
+      'Sem a minha Picareta de Ouro eu não acho nada! Ontem cavei o dia inteiro e achei… meu outro pé de bota.',
+      'Um Cavuquim fugiu com ela e largou lá no sudeste da caverna. Busca pra mim? A sorte depende disso!',
+    ],
+    wait: ['A picareta está no sudeste da caverna. É dourada. E pesada. Não tenta cavar com ela, que dá azar.'],
+    ok: ['A MINHA PICARETA! Senti a sorte voltando pelo braço! Até a lanterna ficou mais forte!', 'Toma, achei essas coisas no último túnel. Com a picareta de volta, vou achar mais.'],
+    after: ['Achei um cristal enorme hoje! E uma moeda. E um Morceguim dormindo. Ele não gostou de ser achado.'],
+  },
+
+  // ============================================================ Pico Granito
+  {
+    id: 'sq_nino', map: 'pico', kind: 'catch', species: 'aquilardo',
+    npc: { name: 'Fotógrafo Nino', look: 'man', x: 11, y: 4, dir: 'down' },
+    title: 'A foto perfeita',
+    desc: 'O Fotógrafo Nino sonha em fotografar um Aquilardo. Capture um no Pico Granito e mostre para ele.',
+    done: 'O Nino tirou 300 fotos do seu Aquilardo. Em 299 ele estava de olho fechado. Mas uma ficou perfeita!',
+    reward: { items: [['orbegrande', 3]], money: 800 },
+    intro: [
+      'Shhh! Estou esperando o Aquilardo. A ave mais bonita do Pico. Faz três dias. Minha câmera congelou.',
+      'Eles são raros e voam alto demais. Você captura um e deixa eu fotografar? Pago bem pela foto!',
+    ],
+    wait: ['Aquilardos aparecem na grama alta do Pico, mas são raros. Paciência, igual fotógrafo. E casaco, igual fotógrafo.'],
+    ok: ['Ele é LINDO! Sorria! Isso! Agora de perfil! Agora fazendo pose de mistério!', 'Toma, você merece. Essa foto vai pra capa da revista “Feras e Paisagens”.'],
+    after: ['A foto do seu Aquilardo ganhou um prêmio! Eu dei o seu nome nos créditos. Em letra pequena, mas deu.'],
+  },
+  {
+    id: 'sq_rosa', map: 'pico', kind: 'battle',
+    npc: { name: 'Alpinista Rosa', look: 'hiker', x: 18, y: 29, dir: 'up' },
+    team: [['chifrim', 20], ['rochedo', 21], ['nimbalo', 21]], prize: 900,
+    title: 'Topo ou nada',
+    desc: 'A Alpinista Rosa, no pé do Pico Granito, só deixa subir em paz quem vencer as feras dela.',
+    done: 'Você venceu a Rosa. Ela disse que você tem fôlego de montanha. É elogio, pode acreditar.',
+    reward: { items: [['superpocao', 3]] },
+    intro: ['Quem sobe o Pico precisa de pernas fortes e feras mais fortes ainda. Vamos ver as suas?'],
+    ask: 'Uma batalha de aquecimento? Garanto que esquenta mais que chá de gengibre.',
+    no: 'Tudo bem! Eu espero aqui, aquecendo. Na verdade, congelando. Mas com estilo.',
+    lose: 'Escorreguei na última pedra!',
+    battleAfter: 'Quando quiser, a montanha e eu estamos aqui. A montanha é mais paciente.',
+    ok: ['Ufa! Que batalha! Fiquei sem ar, e olha que eu moro na altitude.', 'Toma, para o resto da subida. Lá em cima o vento morde.'],
+    after: ['Subi o Pico 47 vezes. Na 48ª vou levar um guarda-chuva. Lá em cima os raios dançam.'],
+  },
+
+  // ============================================================ Vila Geada
+  {
+    id: 'sq_elisa', map: 'geada', kind: 'show', el: 'gelo',
+    npc: { name: 'Patinadora Elisa', look: 'girl', x: 13, y: 6, dir: 'down' },
+    title: 'Dança no gelo',
+    desc: 'A Patinadora Elisa quer ensaiar com uma fera de Gelo. Leve uma no seu time até Vila Geada.',
+    done: 'A Elisa e a sua fera de Gelo dançaram uma valsa na neve. A vila inteira aplaudiu.',
+    reward: { items: [['curatotal', 2]] },
+    intro: [
+      'Um, dois, três, giro! Ai! Caí de novo. Estou ensaiando para o Festival da Neve.',
+      'O número fica perfeito com uma fera de Gelo deslizando junto. Tem uma no seu time? Traz pra mim?',
+    ],
+    wait: ['Uma fera de Gelo, por favor! Floquim, Nevim, Friozim… qualquer uma que goste de escorregar.'],
+    ok: ['Olha como ela desliza! Um, dois, três, giro… e PERFEITO! Nem caí! Bom, caí no final, mas com graça.', 'Toma, é o meu kit de primeiros socorros de patinação. Eu uso bastante. Você vai precisar mais.'],
+    after: ['Ganhei o Festival da Neve! Na hora do giro eu lembrei da sua fera e fiz igual. Obrigada!'],
+  },
+  {
+    id: 'sq_martelo', map: 'geada', kind: 'fetch', item: 'sq_martelo', at: [2, 20], atMap: 'pico',
+    npc: { name: 'Escultor Olavo', look: 'oldman', x: 2, y: 15, dir: 'right' },
+    title: 'O martelo de cristal',
+    desc: 'O Escultor Olavo, de Vila Geada, perdeu o Martelo de Cristal no lado oeste do Pico Granito.',
+    done: 'O Olavo esculpiu uma estátua de gelo da sua fera. Está na praça. Derrete um pouco no sol.',
+    reward: { items: [['elixir', 2]] },
+    intro: [
+      'Sou escultor de gelo. Faço estátuas, castelos, feras… Fiz um Floquim tão real que ele espirrou.',
+      'Mas perdi o meu Martelo de Cristal subindo o Pico Granito. Ficou lá no lado oeste, perto da grama.',
+      'Sem ele, minhas esculturas parecem batatas congeladas. Você traz pra mim?',
+    ],
+    wait: ['O martelo está no lado oeste do Pico Granito, ao sul daqui. É transparente. Procure o brilho.'],
+    ok: ['Meu martelo! Ai, que alegria! Vou esculpir uma estátua sua agora mesmo! Fica parado. Mais parado.', 'Toma, pela ajuda. E pela pose. Você posou muito bem, para um iniciante.'],
+    after: ['A sua estátua de gelo está na praça. O Tico já colocou um cachecol nela. Ficou charmosa.'],
+  },
+
+  // ============================================================ Deserto Âmbar
+  {
+    id: 'sq_dora', map: 'deserto', kind: 'catch', species: 'cactim',
+    npc: { name: 'Caravaneira Dora', look: 'ranger', x: 5, y: 8, dir: 'right' },
+    title: 'O mascote da caravana',
+    desc: 'A Caravaneira Dora quer ver um Cactim, o mascote da caravana. Capture um no Deserto Âmbar.',
+    done: 'O Cactim deu um abraço espinhento na Dora. Ela disse que foi o melhor abraço que já levou. Ai.',
+    reward: { items: [['superpocao', 3], ['repelente', 2]] },
+    intro: [
+      'Bem-vindo ao Deserto Âmbar! Minha caravana atravessa estas dunas há anos. Sem me perder. Quase.',
+      'O mascote da caravana é o Cactim. O nosso fugiu atrás de uma miragem. Captura um pra eu matar a saudade?',
+    ],
+    wait: ['Cactins vivem nas dunas do deserto. Parecem plantinha, mas andam. E abraçam. Com espinhos.'],
+    ok: ['Um Cactim! Vem cá, vem cá… AI! Ai, que saudade desse abraço espinhento!', 'Toma, coisas que a caravana carrega. No deserto, quem ajuda ganha água e presente.'],
+    after: ['Achamos o Cactim fugitivo! Estava abraçando uma pedra, achando que era eu. Coitado.'],
+  },
+  {
+    id: 'sq_cantil', map: 'deserto', kind: 'fetch', item: 'sq_cantil', at: [24, 2],
+    npc: { name: 'Explorador Otto', look: 'hiker', x: 37, y: 17, dir: 'left' },
+    title: 'Um cantil no deserto',
+    desc: 'O Explorador Otto perdeu o cantil no norte do Deserto Âmbar. Encontre-o antes que ele vire uva-passa.',
+    done: 'O Otto encheu o cantil no Oásis e bebeu tudo de uma vez. Agora está de volta à exploração.',
+    reward: { items: [['pocaomax', 1]], money: 1000 },
+    intro: [
+      'Água… água… Ah, oi. Sou o Otto, explorador profissional. Profissional em perder coisas, pelo visto.',
+      'Um Escarabronze derrubou o meu cantil lá no norte do deserto. Você busca? Já estou vendo miragem de suco.',
+    ],
+    wait: ['O cantil está no norte do deserto. Tem “OTTO” escrito. Se tiver outro nome, não é o meu.'],
+    ok: ['MEU CANTIL! Vazio, mas meu! Vou correr até o Oásis e encher até a boca.', 'Toma, uma Poção Máxima e um dinheirinho. Explorador que se preze paga em dobro quem salva a sua vida.'],
+    after: ['Agora amarro o cantil na cintura com três nós. Ontem não consegui desamarrar e passei sede igual.'],
+  },
+
+  // ============================================================ Ruínas de Âmbar
+  {
+    id: 'sq_vera', map: 'ruinas', kind: 'fetch', item: 'sq_tabua', at: [9, 16],
+    npc: { name: 'Arqueóloga Vera', look: 'scientist', x: 5, y: 8, dir: 'right' },
+    title: 'A tábua antiga',
+    desc: 'A Arqueóloga Vera procura uma Tábua Antiga com desenhos de feras, perdida nas Ruínas de Âmbar.',
+    done: 'A Vera decifrou a tábua: é uma receita de bolo de 3 mil anos. Ela vai testar no fim de semana.',
+    reward: { items: [['orbegrande', 3], ['elixir', 1]] },
+    intro: [
+      'Cuidado onde pisa! Cada pedrinha aqui tem mil anos. Aquela ali tem dois mil. Aquela é chiclete.',
+      'Estou atrás de uma Tábua Antiga com desenhos de feras. Deve estar no sul das ruínas. Você me ajuda?',
+    ],
+    wait: ['A Tábua Antiga deve estar no sul das ruínas. É de pedra, cheia de desenhos. Não confunda com parede.'],
+    ok: ['A TÁBUA! Olha esses desenhos! Isso é… uma fera… segurando… uma colher? Fascinante!', 'Toma, pela descoberta. O seu nome vai entrar no meu livro. No rodapé, mas vai.'],
+    after: ['Decifrei mais um pedaço: “misture três ovos de Pipilo”. Já estou com medo desse bolo.'],
+  },
+  {
+    id: 'sq_iago', map: 'ruinas', kind: 'catch', species: 'engrenor',
+    npc: { name: 'Estudante Iago', look: 'boy', x: 23, y: 14, dir: 'left' },
+    title: 'Engrenagens vivas',
+    desc: 'O Estudante Iago faz um trabalho de escola sobre feras de Metal. Capture um Engrenor nas Ruínas.',
+    done: 'O Iago tirou 10 no trabalho e te deu de presente a fera de Metal que ele cuidava: um Parafim!',
+    reward: { items: [['superpocao', 2]], mon: ['parafim', 26] },
+    intro: [
+      'Meu trabalho de escola é sobre feras de Metal. Escolhi esse tema porque achei que seria fácil. Não foi.',
+      'Falta ver um Engrenor de perto. Eles vivem aqui nas ruínas, girando. Você captura um pra mim?',
+    ],
+    wait: ['Engrenores andam pelas ruínas fazendo “tique-taque”. Se ouvir um relógio sem relógio, é ele.'],
+    ok: ['Um Engrenor! Olha as engrenagens girando! Agora meu trabalho vai ter foto, desenho e barulhinho!', 'Toma, quero que fique com o Parafim que eu cuido. Ele quer ver o mundo, e eu tenho prova de matemática.'],
+    after: ['Tirei 10 no trabalho! A professora perguntou de onde veio o Engrenor. Disse que foi de uma pessoa incrível.'],
+  },
+
+  // ============================================================ Oásis Âmbar
+  {
+    id: 'sq_cha', map: 'oasis', kind: 'deliver', item: 'sq_cha',
+    npc: { name: 'Vendedora Zuri', look: 'woman', x: 12, y: 5, dir: 'down' },
+    to: { map: 'casa_salvia', npc: 'salvia', talk: 'salvia', name: 'Dra. Sálvia', where: 'na casa dela, no Oásis' },
+    title: 'Chá para a doutora',
+    desc: 'A Vendedora Zuri separou um Chá de Hortelã para a Dra. Sálvia. Entregue na casa dela, no Oásis.',
+    done: 'A Dra. Sálvia tomou o chá e disse que a cabeça clareou. Agora vai terminar o livro sobre feras antigas.',
+    reward: { items: [['elixir', 2]] },
+    intro: [
+      'Hortelã fresquinha! Tâmaras docinhas! Água de coco geladinha! E fofoca, essa é de graça.',
+      'A Dra. Sálvia encomendou Chá de Hortelã, mas eu não posso largar a banca. Você leva até a casa dela?',
+    ],
+    give: 'É só entregar. E diga que a fofoca de hoje é sobre o mercador. Ela vai entender.',
+    wait: ['A casa da Dra. Sálvia fica aqui no Oásis. Ela é a moça que fala sozinha sobre feras antigas.'],
+    toOk: [
+      'Ah, o chá da Zuri! Hortelã do Oásis é o segredo para pensar direito. Minha avó tomava três por dia.',
+      'Toma, pelo favor. E diga à Zuri que eu já sei da fofoca do mercador. Todo mundo já sabe.',
+    ],
+    after: ['A doutora agora compra chá toda semana. Meu negócio cresceu! Você quer ser sócio? Não? Pena.'],
+  },
+  {
+    id: 'sq_bene', map: 'oasis', kind: 'catch', species: 'voltaguia',
+    npc: { name: 'Pescador Bené', look: 'fisher', x: 21, y: 17, dir: 'left' },
+    title: 'O raio da lagoa',
+    desc: 'O Pescador Bené jura que viu um peixe-raio na lagoa. Pesque e capture uma Voltaguia no Oásis.',
+    done: 'O Bené viu a sua Voltaguia e chorou de emoção. Deu de presente o Ionim que vivia na rede dele.',
+    reward: { items: [['superpocao', 2]], mon: ['ionim', 28] },
+    intro: [
+      'Ninguém acredita, mas eu vi! Um peixe que soltava raios na lagoa do Oásis! Pertinho daqui!',
+      'Chamam de Voltaguia. Se você pescar uma e me mostrar, eu provo pra todo mundo que não estou maluco.',
+    ],
+    wait: ['A Voltaguia vive na água do Oásis. Pesque com paciência. E de borracha no pé, se tiver.'],
+    ok: ['EU SABIA! Uma Voltaguia de verdade! Vou contar pra todo mundo! Agora eu sou um pescador respeitado!', 'Toma, esse Ionim vivia enrolado na minha rede. Acho que ele quer ir com quem gosta de raios.'],
+    after: ['Agora todo mundo acredita em mim. Ontem contei que vi um peixe de chapéu e ninguém duvidou. Vi mesmo!'],
+  },
+
+  // ============================================================ Pântano Névoa
+  {
+    id: 'sq_lucia', map: 'pantano', kind: 'battle',
+    npc: { name: 'Guarda-florestal Lúcia', look: 'ranger', x: 11, y: 4, dir: 'down' },
+    team: [['lodossapo', 32], ['viperal', 33], ['fungalor', 33]], prize: 1600,
+    title: 'Guardiã do brejo',
+    desc: 'A Guarda-florestal Lúcia só confia em quem prova força numa batalha no Pântano Névoa.',
+    done: 'Você venceu a Lúcia. Ela disse que o pântano está em boas mãos quando você passa por ele.',
+    reward: { items: [['reviver', 2]] },
+    intro: ['Este pântano é perigoso: lama funda, névoa grossa e feras venenosas. Eu cuido de tudo isso.'],
+    ask: 'Para saber se você aguenta o pântano, só lutando. Topa?',
+    no: 'Prudência é bom. Mas no pântano, prudência demais também afunda. Volte quando quiser.',
+    lose: 'Atolei na própria estratégia!',
+    battleAfter: 'O brejo sempre ensina alguma coisa. Hoje me ensinou a perder com classe.',
+    ok: ['Que força! Nem a lama do brejo segura você.', 'Toma, Reviveres. No pântano ninguém deveria andar sem eles. Nem eu, que esqueci os meus.'],
+    after: ['A névoa hoje está mais fina. Acho que até o pântano ficou com medo de você.'],
+  },
+  {
+    id: 'sq_lirio', map: 'pantano', kind: 'fetch', item: 'sq_lirio', at: [3, 17],
+    npc: { name: 'Herbalista Jurema', look: 'mystic', x: 23, y: 28, dir: 'left' },
+    title: 'O lírio do brejo',
+    desc: 'A Herbalista Jurema precisa de um Lírio do Brejo, que cresce no canto oeste do Pântano Névoa.',
+    done: 'A Jurema fez um xarope com o lírio e te deu de presente o Cobrim que ajudava a colher ervas.',
+    reward: { items: [['curatotal', 3], ['antidoto', 3]], mon: ['cobrim', 30] },
+    intro: [
+      'Ervas, raízes, flores… O pântano é uma farmácia gigante para quem sabe procurar.',
+      'Preciso de um Lírio do Brejo para o meu xarope contra veneno. Ele cresce no oeste, entre as flores. Busca?',
+    ],
+    wait: ['O lírio cresce no oeste do pântano, no meio das flores. É branco e cheira a chuva.'],
+    ok: ['Que lírio lindo! Agora o meu xarope vai curar até veneno de Viperal mal-humorado.', 'Toma, remédios para o caminho. E leve o meu Cobrim: ele quer aventura, e eu só tenho chá.'],
+    after: ['O xarope ficou pronto! É amargo como ferroada, mas cura na hora. Quer provar? Ninguém quer.'],
+  },
+
+  // ============================================================ Vila Névoa
+  {
+    id: 'sq_ruth', map: 'nevoa', kind: 'show', el: 'sombra',
+    npc: { name: 'Caçadora de Fantasmas Ruth', look: 'girl', x: 10, y: 3, dir: 'down' },
+    title: 'Caça aos fantasmas',
+    desc: 'A Ruth, de Vila Névoa, quer provar que fantasmas existem. Leve uma fera de Sombra no seu time até ela.',
+    done: 'A Ruth viu a sua fera de Sombra, gritou, desmaiou, acordou e te deu um Sombrim de presente.',
+    reward: { items: [['superpocao', 2]], mon: ['sombrim', 32] },
+    intro: [
+      'Sou caçadora de fantasmas profissional! Já caço há três anos. Nunca vi um. Mas estou quase!',
+      'Dizem que as feras de Sombra parecem fantasmas. Se você tiver uma no time, me mostra? Por favor?',
+    ],
+    wait: ['Uma fera de Sombra! Daquelas que somem na escuridão e aparecem atrás de você. Brrr. Que emoção.'],
+    ok: ['É… é… É UM FANTASMA! AAAAH! …Desculpa. Desmaiei um pouquinho. Que fera maravilhosa!', 'Toma, esse Sombrim apareceu no meu quarto e não foi mais embora. Acho que ele quer alguém corajoso.'],
+    after: ['Abri uma agência de caça-fantasmas. Já tenho um cliente: o coveiro. Ele diz que os mortos fazem barulho.'],
+  },
+  {
+    id: 'sq_relogio', map: 'nevoa', kind: 'fetch', item: 'sq_relogio', at: [5, 17],
+    npc: { name: 'Seu Bartolomeu', look: 'oldman', x: 21, y: 15, dir: 'left' },
+    title: 'O relógio parado',
+    desc: 'O Seu Bartolomeu perdeu o relógio de bolso em Vila Névoa. Dentro dele há uma foto muito especial.',
+    done: 'O Bartolomeu abriu o relógio, olhou a foto e sorriu. Disse que o tempo voltou a andar para ele.',
+    reward: { items: [['pocaomax', 1], ['reviver', 1]] },
+    intro: [
+      'Meu relógio de bolso… Perdi andando pela neblina, lá pro sudoeste da vila.',
+      'Ele está parado há anos, às 3h17. Foi a hora que conheci a minha esposa. Tem uma foto dela dentro.',
+      'Você procura pra mim? Não é pelo relógio, é pela foto.',
+    ],
+    wait: ['O relógio deve estar no sudoeste da vila. A neblina engole tudo por aqui. Até as lembranças.'],
+    ok: ['Meu relógio… Olha ela aqui, sorrindo. Sempre sorrindo. Obrigado, criança. De coração.', 'Toma, guardei para uma ocasião especial. Esta é uma.'],
+    after: ['Todo dia às 3h17 eu abro o relógio e dou bom dia para ela. É o melhor minuto do meu dia.'],
+  },
+
+  // ============================================================ Cidade Brasa
+  {
+    id: 'sq_carvao', map: 'brasa', kind: 'deliver', item: 'sq_carvao',
+    npc: { name: 'Aprendiz Tina', look: 'miner', x: 11, y: 4, dir: 'down' },
+    to: { map: 'brasa', npc: 'ferreiro', talk: 'brasa_ferreiro', name: 'o Ferreiro', where: 'na praça de Cidade Brasa' },
+    title: 'Carvão para a forja',
+    desc: 'A Aprendiz Tina achou um Carvão Raro. Leve-o ao Ferreiro de Cidade Brasa para a forja dele.',
+    done: 'O Ferreiro acendeu a forja com o Carvão Raro e o fogo ficou azul. Ele disse que nunca viu nada igual.',
+    reward: { items: [['pocaomax', 1], ['elixir', 1]] },
+    intro: [
+      'Olha o que eu achei no vulcão: um Carvão Raro! Ele nunca esfria. Eu já testei. Queimei o dedo.',
+      'O Ferreiro precisa dele, mas eu tenho vergonha de falar com ele. Ele é muito sério. Você entrega?',
+    ],
+    give: 'Segura pelo pano! E diga que fui eu que achei. Mas fala baixinho.',
+    wait: ['O Ferreiro fica na praça da cidade, perto da bigorna. É o homem que bate em ferro o dia inteiro.'],
+    toOk: [
+      'Isso é… Carvão Raro? Com ele, a forja chega a uma temperatura que eu só via em sonho!',
+      'Foi a Tina que achou? Diga a ela que amanhã ela começa a forjar comigo. E tome isto, pela entrega.',
+    ],
+    after: ['Agora eu forjo com o Ferreiro! Ele ainda é sério, mas ontem ele riu. Acho que foi engasgo.'],
+  },
+  {
+    id: 'sq_caetano', map: 'brasa', kind: 'show', el: 'agua',
+    npc: { name: 'Bombeiro Caetano', look: 'guard', x: 21, y: 17, dir: 'left' },
+    title: 'Apaga-fogo',
+    desc: 'O Bombeiro Caetano precisa de uma fera de Água para apagar as fagulhas de Cidade Brasa.',
+    done: 'A sua fera de Água apagou as fagulhas da cidade em dois minutos. O Caetano quer contratá-la.',
+    reward: { items: [['pocaomax', 2]] },
+    intro: [
+      'Numa cidade chamada Brasa, adivinha quem trabalha mais? O bombeiro. Eu. Sem folga desde que nasci.',
+      'As fagulhas do vulcão caem nos telhados toda hora. Você tem uma fera de Água no time pra me ajudar?',
+    ],
+    wait: ['Uma fera de Água, por favor! Qualquer uma que espirre. Aqui até a minha mangueira está com sede.'],
+    ok: ['Olha ela apagando tudo! Shhhh! Shhhh! Que eficiência! Quer um emprego, fera?', 'Toma, Poções Máximas. Aqui em Brasa a gente aprende: quem ajuda a apagar fogo merece o melhor.'],
+    after: ['Hoje não caiu nenhuma fagulha! Dormi a tarde inteira. Foi o melhor dia da minha carreira.'],
+  },
+
+  // ============================================================ Estrada Real
+  {
+    id: 'sq_silas', map: 'estrada', kind: 'count', count: 40,
+    npc: { name: 'Andarilho Silas', look: 'hiker', x: 12, y: 5, dir: 'down' },
+    title: 'O andarilho e o bestiário',
+    desc: 'O Andarilho Silas, na Estrada Real, quer conhecer alguém que já capturou 40 feras diferentes.',
+    done: 'O Silas ficou impressionado com a sua coleção e te deu o Laminim que viajava com ele.',
+    reward: { items: [['orbegrande', 5]], mon: ['laminim', 40] },
+    intro: [
+      'Ando por Elemara há trinta anos. Já vi feras que nem têm nome. Uma delas me roubou um sanduíche.',
+      'Quero conhecer alguém que já capturou 40 feras diferentes. Quando você chegar lá, me procura?',
+    ],
+    wait: ['Quarenta feras diferentes! Olhe no seu Bestiário quantas faltam. Cada uma tem a sua história.'],
+    ok: ['Quarenta! Você é uma pessoa de estrada, igual a mim. O mundo é grande e você está vendo ele todo.', 'Toma: o meu Laminim. Ele cansou de andar devagar comigo. Com você, vai voar.'],
+    after: ['A estrada continua. Sempre continua. Isso que é bonito nela. E cansativo. Mas bonito.'],
+  },
+  {
+    id: 'sq_dulce', map: 'estrada', kind: 'catch', species: 'prismor',
+    npc: { name: 'Colecionadora Dulce', look: 'noble', x: 25, y: 16, dir: 'left' },
+    title: 'A joia viva',
+    desc: 'A Colecionadora Dulce quer admirar um Prismor, a fera-joia. Capture um na Estrada Real.',
+    done: 'A Dulce admirou o seu Prismor por uma hora inteira e pagou uma pequena fortuna pela visita.',
+    reward: { items: [['pocaomax', 2]], money: 3000 },
+    intro: [
+      'Querida criatura, eu coleciono coisas brilhantes. Joias, cristais, colheres de prata. Já tenho 4 mil.',
+      'Mas nenhuma brilha como um Prismor, a fera-joia desta estrada. Capture um para eu admirar. Eu pago bem!',
+    ],
+    wait: ['Prismores vivem nas pedras desta estrada. Brilham em sete cores. Oito, se estiverem felizes.'],
+    ok: ['Ohhh… Que brilho! Que cores! Que elegância! Melhor que as minhas 4 mil colheres!', 'Toma, pela visita mais luxuosa do ano. E não conte para as minhas colheres. Elas são ciumentas.'],
+    after: ['Mandei pintar um quadro do seu Prismor. Coloquei na sala, ao lado das colheres. Elas estão bravas.'],
+  },
+
+  // ============================================================ Planalto dos Mestres
+  {
+    id: 'sq_celina', map: 'planalto', kind: 'battle',
+    npc: { name: 'Treinadora Celina', look: 'girl', x: 12, y: 15, dir: 'up' },
+    team: [['tempestral', 46], ['trovejante', 46], ['carvalhor', 47], ['aurelux', 48]], prize: 5000,
+    title: 'A rival do Planalto',
+    desc: 'A Treinadora Celina treina no Planalto para subir a Torre. Antes, quer testar a força contra você.',
+    done: 'Você venceu a Celina. Ela disse que agora sabe o que falta para subir a Torre: mais você.',
+    reward: { items: [['pocaomax', 2], ['elixir', 2]] },
+    intro: ['Ei! Eu treino aqui há meses para subir a Torre dos Mestres. Dizem que você é forte.'],
+    ask: 'Luta comigo? Preciso saber se estou pronta. E você parece o teste perfeito.',
+    no: 'Tudo bem. Eu continuo treinando. Quando você voltar, vou estar ainda mais forte!',
+    lose: 'Ainda não estou pronta…',
+    battleAfter: 'Cada derrota é uma aula. Hoje a aula foi longa. E dolorida.',
+    ok: ['Uau! Agora entendo por que falam tanto de você.', 'Toma, você vai precisar disso mais do que eu. Por enquanto. Um dia eu te alcanço!'],
+    after: ['Treinei dobrado depois da nossa batalha. Agora eu treino triplicado. Amanhã, quadruplicado.'],
+  },
+  {
+    id: 'sq_ademar', map: 'planalto', kind: 'level', level: 50,
+    npc: { name: 'Poeta Ademar', look: 'man', x: 5, y: 3, dir: 'down' },
+    title: 'Versos para os fortes',
+    desc: 'O Poeta Ademar, no Planalto, escreve versos sobre feras lendárias. Leve uma fera de nível 50 até ele.',
+    done: 'O Ademar fez um poema épico para a sua fera e te deu o Centelhão que inspirava os versos dele.',
+    reward: { items: [['reviver', 2]], mon: ['centelhao', 45] },
+    intro: [
+      'O vento do Planalto me dá inspiração. E resfriado. Mas principalmente inspiração.',
+      'Quero escrever um poema sobre uma fera de nível 50. Forte, sábia, gloriosa! Você me traz uma?',
+    ],
+    wait: ['Nível 50! Uma fera digna de soneto. Por enquanto só consegui rimar “Plumim” com “capim”.'],
+    ok: ['Que majestade! “Ó fera do Planalto, de olhar tão alto…” Ficou lindo! Vou terminar depois.', 'Toma, o meu Centelhão. Ele soltava faíscas a cada verso bom. Agora vai soltar com você.'],
+    after: ['Terminei o poema! Tem 40 estrofes. Quer ouvir? Não? Ninguém quer. Vou ler para as pedras.'],
+  },
+];
+
+/** Todas as missões por id. */
+export const SQ_BY_ID = Object.fromEntries(SIDEQUESTS.map((q) => [q.id, q]));
+
+/** Domadores das missões de batalha (o nome e a aparência vêm de quem pede). */
+export const SQ_TRAINERS = Object.fromEntries(
+  SIDEQUESTS.filter((q) => q.kind === 'battle').map((q) => [
+    q.id,
+    { name: q.npc.name, look: q.npc.look, team: q.team, prize: q.prize, intro: ['Valendo! Mostre do que as suas feras são capazes!'], lose: q.lose, after: q.battleAfter },
+  ]),
+);

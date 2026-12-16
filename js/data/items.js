@@ -1,3 +1,4 @@
+import { SQ_ITEMS } from './sidequests.js';
 // Itens da bolsa. kind: heal | revive | status | pp | orb | field | key
 export const ITEMS = {
   pocao: { name: 'Poção', kind: 'heal', amount: 20, price: 200, desc: 'Recupera 20 de vida de uma fera.' },
@@ -28,6 +29,8 @@ export const ITEMS = {
   cogumelo: { name: 'Cogumelo Lunar', kind: 'key', desc: 'Um cogumelo azulado que brilha no escuro. Cheira a chuva.' },
   pena: { name: 'Pena Partilha', kind: 'key', desc: 'Com ela na bolsa, as feras que não lutaram também ganham metade da experiência.' },
 };
+
+Object.assign(ITEMS, SQ_ITEMS);
 
 export const SHOP_STOCK = {
   basico: ['orbe', 'pocao', 'antidoto', 'pomada', 'despertador', 'repelente'],

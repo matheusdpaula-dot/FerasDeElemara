@@ -6,6 +6,8 @@ import { QUESTS } from './quests.js';
 import { TRAINERS } from '../world/trainers.js';
 import { SPECIES } from './species.js';
 import { ELEMENTS, ELEMENT_IDS, effectiveness } from './elements.js';
+import { SIDEQUESTS } from './sidequests.js';
+import { ITEMS } from './items.js';
 
 const has = (st, item) => (st.bag && st.bag[item] > 0) || false;
 const f = (st, id) => !!(st.flags && st.flags[id]);
@@ -75,6 +77,50 @@ const S = {
   solarion: { text: 'Solarion brilha no alto das Ruínas de Âmbar.', where: 'Ruínas de Âmbar', done: (st) => f(st, 'solarion'), target: { map: 'ruinas', npc: 'solarion' } },
   abismara: { text: 'Abismara se esconde no sul do Pântano Névoa.', where: 'Pântano Névoa', done: (st) => f(st, 'abismara'), target: { map: 'pantano', npc: 'abismara' } },
 };
+
+// ------------------------------------------------------------------ passos das missões dos lugares
+/** “no canto nordeste”, “no lado sul”, “no meio”… de um ponto do mapa. */
+function spot(mapId, x, y) {
+  const m = MAPS[mapId];
+  const v = y < m.h / 3 ? 'norte' : y >= (m.h * 2) / 3 ? 'sul' : '';
+  const h = x < m.w / 3 ? 'oeste' : x >= (m.w * 2) / 3 ? 'leste' : '';
+  if (v && h) return `no canto ${v === 'norte' ? 'nor' : 'sud'}${h}`;
+  if (v || h) return `no lado ${v || h}`;
+  return 'no meio';
+}
+const SQ_STEPS = {};
+for (const q of SIDEQUESTS) {
+  const place = MAPS[q.map].name;
+  const on = (st) => f(st, `${q.id}_on`);
+  const ok = (st) => f(st, `${q.id}_ok`);
+  const giver = { map: q.map, npc: q.id };
+  const list = [];
+  const add = (key, text, where, done, target) => {
+    S[key] = { text, where, done, target };
+    list.push(key);
+  };
+  add(`${q.id}_falar`, `Fale com ${q.npc.name}, ${spot(q.map, q.npc.x, q.npc.y)} de ${place}.`, place, (st) => on(st) || ok(st), giver);
+  const item = q.item && ITEMS[q.item] ? ITEMS[q.item].name : '';
+  const sp = q.species && SPECIES[q.species] ? SPECIES[q.species].name : '';
+  if (q.kind === 'fetch') {
+    const im = q.atMap || q.map;
+    add(`${q.id}_achar`, `Ache: ${item}, ${spot(im, q.at[0], q.at[1])} de ${MAPS[im].name}.`, MAPS[im].name, (st) => has(st, q.item) || tk(st, q.item) || ok(st), { map: im, x: q.at[0], y: q.at[1] });
+  } else if (q.kind === 'catch') {
+    add(`${q.id}_pegar`, `Capture um ${sp}. ${q.wait[0]}`, place, (st) => !!(st.caught && st.caught[q.species]) || ok(st), giver);
+  } else if (q.kind === 'show') {
+    add(`${q.id}_tipo`, `Tenha uma fera do tipo ${ELEMENTS[q.el].name} no seu time.`, 'seu time', (st) => ok(st) || (st.party || []).some((m) => ((SPECIES[m.species] || {}).types || []).includes(q.el)), giver);
+  } else if (q.kind === 'level') {
+    add(`${q.id}_nivel`, `Treine uma fera do time até o nível ${q.level}.`, 'seu time', (st) => ok(st) || (st.party || []).some((m) => m.level >= q.level), giver);
+  } else if (q.kind === 'count') {
+    add(`${q.id}_feras`, `Capture ${q.count} feras diferentes (você tem ${'{n}'}).`, 'Bestiário', (st) => ok(st) || caught(st) >= q.count, giver);
+  } else if (q.kind === 'deliver') {
+    add(`${q.id}_levar`, `Leve: ${item} para ${q.to.name}, ${q.to.where}.`, MAPS[q.to.map].name, ok, { map: q.to.map, npc: q.to.npc });
+  }
+  if (q.kind === 'battle') add(`${q.id}_lutar`, `Vença ${q.npc.name} numa batalha.`, place, ok, giver);
+  else if (q.kind !== 'deliver') add(`${q.id}_voltar`, `Volte e fale com ${q.npc.name}, em ${place}.`, place, ok, giver);
+  SQ_STEPS[q.id] = list;
+}
+
 export const GUIDE_STEPS = S;
 
 /** Chefe que espera em cada passo (para a dica de elemento no menu). */
@@ -139,7 +185,11 @@ export function questSteps(id, st) {
           target: ready ? { map: 'aurora_lab', npc: 'teo' } : null,
         };
       });
-    default: return [];
+    default:
+      if (SQ_STEPS[id]) {
+        return SQ_STEPS[id].map((k) => ({ key: k, ...S[k], text: S[k].text.replace('{n}', caught(st)) }));
+      }
+      return [];
   }
 }
 

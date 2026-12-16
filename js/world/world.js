@@ -6,6 +6,7 @@ import { MAPS } from './maps.js';
 import { Input } from '../engine/input.js';
 import { Audio } from '../engine/audio.js';
 import { currentObjective, arrowTarget } from '../data/guide.js';
+import { SQ_BY_ID } from '../data/sidequests.js';
 
 export const VW = 15;
 export let VH = 11; // muda com o tamanho do visor (mais fileiras quando a tela é alta)
@@ -616,5 +617,18 @@ export class World {
     if (e.moving && e.t > 0.15 && e.t < 0.8) step = e.alt ? 1 : 3;
     const row = ['down', 'up', 'left', 'right'].indexOf(e.dir);
     ctx.drawImage(sheet, step * TS, row * TS, TS, TS, x, y - 3 - Math.round(e.hop || 0), TS, TS);
+    // “!” sobre quem tem missão nova para oferecer
+    const q = SQ_BY_ID[e.id];
+    const fl = this.st && this.st.flags;
+    if (q && fl && !fl[`${q.id}_on`] && !fl[`${q.id}_ok`] && (!q.req || fl[q.req]) && this.g.lock === 0) {
+      const by = y - 13 + Math.round(Math.sin(this.time * 5) * 1.5);
+      ctx.fillStyle = '#1d1b2e';
+      ctx.fillRect(x + 4, by - 1, 8, 10);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(x + 5, by, 6, 8);
+      ctx.fillStyle = '#1d1b2e';
+      ctx.fillRect(x + 7, by + 1, 2, 4);
+      ctx.fillRect(x + 7, by + 6, 2, 1);
+    }
   }
 }

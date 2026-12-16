@@ -7,6 +7,7 @@ import { LEGEND } from '../art/tiles.js';
 import { REGION1 } from './maps/region1.js';
 import { REGION2 } from './maps/region2.js';
 import { REGION3 } from './maps/region3.js';
+import { SIDEQUESTS } from '../data/sidequests.js';
 
 export const MAPS = {};
 const NPC_MARKS = '0123456789djnqryz';
@@ -88,6 +89,11 @@ function build(def) {
   if ((def.npcs ? Object.keys(def.npcs).length : 0) !== new Set(npcs.map((n) => n.mark)).size) {
     const missing = Object.keys(def.npcs || {}).filter((k) => !npcs.some((n) => n.mark === k));
     if (missing.length) throw new Error(`mapa ${def.id}: pessoas definidas mas não marcadas: ${missing.join(',')}`);
+  }
+  // missões dos lugares: pessoas e itens postos por coordenada (sem marca no desenho)
+  for (const q of SIDEQUESTS) {
+    if (q.map === def.id) npcs.push({ id: q.id, name: q.npc.name, look: q.npc.look, dir: q.npc.dir || 'down', talk: q.id, x: q.npc.x, y: q.npc.y, mark: '+' });
+    if (q.kind === 'fetch' && (q.atMap || q.map) === def.id) items.push({ item: q.item, n: 1, id: q.item, x: q.at[0], y: q.at[1] });
   }
   return {
     ...def,
