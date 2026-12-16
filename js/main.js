@@ -37,6 +37,11 @@ class Game {
     this.hooks = HOOKS;
     this.canvas = $('#world');
     this.world = new World(this, this.canvas);
+    const fit = () => this.world.fit();
+    fit();
+    addEventListener('resize', fit);
+    addEventListener('orientationchange', () => setTimeout(fit, 250));
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(this.canvas.parentElement);
     this.mapMusic = 'town';
     this.pendingWarp = null;
     this.trainers = TRAINERS;

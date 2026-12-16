@@ -36,9 +36,11 @@ button { font-family: inherit; color: inherit; -webkit-tap-highlight-color: tran
 }
 #screen {
   position: relative;
-  width: min(100vw, calc((100dvh - 230px) * 240 / 176));
+  /* em pé: o visor ocupa 65% da altura e os controles os 35% de baixo (o mapa mostra mais fileiras) */
+  width: 100%;
   max-width: 720px;
-  aspect-ratio: 240 / 176;
+  height: calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.65);
+  min-height: calc(min(100vw, 720px) * 176 / 240);
   container-type: inline-size;
   overflow: hidden;
   background: #000;
@@ -74,8 +76,8 @@ button { font-family: inherit; color: inherit; -webkit-tap-highlight-color: tran
   grid-template-areas: 'dpad . ab' 'mid mid mid';
   align-items: center;
   align-content: center;
-  padding: 2vh 5vw 2vh;
-  row-gap: 3vh;
+  padding: 1vh 5vw 1.2vh;
+  row-gap: 1.6vh;
   touch-action: none;
 }
 #controls button { border: 0; padding: 0; cursor: pointer; touch-action: none; }
@@ -84,7 +86,7 @@ button { font-family: inherit; color: inherit; -webkit-tap-highlight-color: tran
   display: grid;
   grid-template-columns: repeat(3, var(--dp));
   grid-template-rows: repeat(3, var(--dp));
-  --dp: min(14.5vw, 8.5vh, 60px);
+  --dp: min(14vw, 6.6vh, 60px);
   filter: drop-shadow(0 4px 0 #0c0918);
 }
 .dpad .d { background: #3b3356; display: block; width: 100%; height: 100%; }
@@ -114,7 +116,7 @@ button { font-family: inherit; color: inherit; -webkit-tap-highlight-color: tran
   display: grid;
   grid-template-columns: var(--ab) var(--ab);
   grid-template-rows: var(--ab) var(--ab);
-  --ab: min(17vw, 9.5vh, 68px);
+  --ab: min(17vw, 7.6vh, 68px);
   gap: 4px;
 }
 .round {
@@ -140,6 +142,9 @@ button { font-family: inherit; color: inherit; -webkit-tap-highlight-color: tran
     grid-row: 1;
     width: calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 8px) * 240 / 176);
     max-width: calc(100vw - 300px);
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 240 / 176;
     border: 3px solid #0c0918;
     border-radius: 8px;
   }
@@ -341,7 +346,8 @@ button { font-family: inherit; color: inherit; -webkit-tap-highlight-color: tran
   position: absolute; inset: 0;
   overflow: hidden;
   background: linear-gradient(#2b1f57 0%, #6b3f8f 45%, #f08a5d 82%, #ffd37a 100%);
-  display: flex; flex-direction: column; align-items: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding-bottom: 9cqw;
 }
 .t-sky {
   position: absolute; inset: 0;
@@ -352,7 +358,6 @@ button { font-family: inherit; color: inherit; -webkit-tap-highlight-color: tran
 }
 .t-logo {
   position: relative;
-  margin-top: 5cqw;
   display: flex; flex-direction: column; align-items: center;
   color: #fff7ee;
   text-shadow: 0 0.7cqw 0 #2a2238, 0 0 3cqw rgba(255, 200, 120, 0.6);

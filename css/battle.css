@@ -939,3 +939,7 @@
 @media (prefers-reduced-motion: reduce) {
   .bt-bg .d { animation: none !important; }
 }
+
+/* visor mais alto que 240:176 (em pé): a cena desce para o meio; o céu e o chão continuam no lugar */
+.bt-field, .bt-balls, .bt-info { translate: 0 var(--bt-dy, 0px); } /* translate não briga com as animações de transform */
+.bt-field .bt-bg { top: calc(-1 * var(--bt-dy, 0px)); }

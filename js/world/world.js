@@ -8,7 +8,7 @@ import { Audio } from '../engine/audio.js';
 import { currentObjective, arrowTarget } from '../data/guide.js';
 
 export const VW = 15;
-export const VH = 11;
+export let VH = 11; // muda com o tamanho do visor (mais fileiras quando a tela é alta)
 export const DX = { up: 0, down: 0, left: -1, right: 1 };
 export const DY = { up: -1, down: 1, left: 0, right: 0 };
 export const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
@@ -41,6 +41,21 @@ export class World {
     this.time = 0;
     this.borderCache = {};
     this.hidden = new Set();
+  }
+
+  /** Ajusta a altura do canvas ao visor: largura fixa de 15 ladrilhos, altura conforme a proporção da tela. */
+  fit() {
+    const r = this.cv.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const h = Math.max(11 * TS, Math.min(26 * TS, Math.round((VW * TS * r.height) / r.width)));
+    // a batalha foi desenhada para 240×176: o que sobrar de altura empurra a cena para o meio
+    this.cv.parentElement.style.setProperty('--bt-dy', `${Math.max(0, Math.round((r.height - (r.width * 176) / 240) * 0.45))}px`);
+    if (this.cv.height === h) return;
+    this.cv.height = h;
+    VH = h / TS;
+    this.ctx.imageSmoothingEnabled = false;
+    this._signCam = null;
+    if (this.map) this.buildSigns();
   }
 
   get st() {
