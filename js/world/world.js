@@ -55,6 +55,60 @@ export class World {
     this.npcs = [];
     this.hidden = new Set();
     this.refreshNpcs();
+    this.buildSigns();
+  }
+
+  /** Letreiros com o nome de cada prédio, em cima do telhado (texto nítido, em HTML por cima do mapa). */
+  buildSigns() {
+    let layer = document.getElementById('signs');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'signs';
+      this.cv.insertAdjacentElement('afterend', layer);
+    }
+    this.signLayer = layer;
+    this._signCam = null;
+    layer.innerHTML = '';
+    const m = this.map;
+    const at = (x, y) => (m.rows[y] ? m.rows[y][x] : undefined);
+    const isBuilding = (x, y) => {
+      const d = LEGEND[at(x, y)];
+      return !!d && (d.roof || d.door || ['wall', 'window'].includes(d.tile));
+    };
+    const W = VW * TS;
+    const H = VH * TS;
+    for (const w of m.warps || []) {
+      if (at(w.x, w.y) !== 'D') continue;
+      const dest = MAPS[w.to];
+      if (!dest) continue;
+      // topo do telhado: sobe enquanto for parede/telhado
+      let top = w.y;
+      while (top > 0 && isBuilding(w.x, top - 1)) top--;
+      if (!LEGEND[at(w.x, top)] || !LEGEND[at(w.x, top)].roof) continue;
+      // largura do prédio na fileira da porta
+      let l = w.x;
+      let r = w.x;
+      while (l > 0 && isBuilding(l - 1, w.y) && !LEGEND[at(l - 1, w.y)].door) l--;
+      while (r < m.w - 1 && isBuilding(r + 1, w.y) && !LEGEND[at(r + 1, w.y)].door) r++;
+      const name = String(dest.name || '').replace(/\s+—.*$/, '');
+      if (!name) continue;
+      const kind = /^Posto/.test(name) ? 'posto' : /^Templo/.test(name) ? 'templo' : /^Torre/.test(name) ? 'torre' : 'casa';
+      const el = document.createElement('div');
+      el.className = `sign sign-${kind}`;
+      el.innerHTML = `<span>${kind === 'posto' ? '<b>✚</b>' : ''}${name.replace(/[&<>]/g, '')}</span>`;
+      el.style.left = `${(((l + r + 1) / 2) * TS * 100) / W}%`;
+      el.style.top = `${((top * TS + 3) * 100) / H}%`;
+      layer.appendChild(el);
+    }
+  }
+
+  placeSigns(cx, cy) {
+    const layer = this.signLayer;
+    if (!layer) return;
+    const key = `${cx},${cy}`;
+    if (key === this._signCam) return;
+    this._signCam = key;
+    layer.style.transform = `translate(${(-cx * 100) / (VW * TS)}%, ${(-cy * 100) / (VH * TS)}%)`;
   }
 
   /** Acrescenta/retira pessoas conforme as condições (if) depois que a história muda. */
@@ -344,6 +398,7 @@ export class World {
     const cx = this.map.w <= VW && !this.map.border ? Math.round((this.map.w * TS - W) / 2) : Math.round(p.px + TS / 2 - W / 2);
     const cy = this.map.h <= VH && !this.map.border ? Math.round((this.map.h * TS - H) / 2) : Math.round(p.py + TS / 2 - H / 2);
     const frame = Math.floor(this.time * 2) % 2;
+    this.placeSigns(cx, cy);
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, W, H);
     const x0 = Math.floor(cx / TS);

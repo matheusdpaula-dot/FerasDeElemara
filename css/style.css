@@ -399,3 +399,22 @@ button { font-family: inherit; color: inherit; -webkit-tap-highlight-color: tran
 .cr-block { margin-bottom: 9cqw; font-size: 4.2cqw; font-weight: 650; line-height: 1.5; }
 .cr-title { color: #ffd37a; font-weight: 850; font-size: 3.4cqw; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 1cqw; }
 .cr-end { font-size: 7cqw; font-weight: 900; color: #ffd37a; padding: 6cqw 0 10cqw; }
+
+/* ---------------------------------------------------------------- letreiros dos prédios */
+#signs { position: absolute; inset: 0; z-index: 2; pointer-events: none; will-change: transform; }
+#signs .sign { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; }
+#signs .sign span {
+  display: inline-flex; align-items: center; gap: 0.6cqw;
+  font-size: 2.5cqw; font-weight: 900; line-height: 1; letter-spacing: 0.02em;
+  padding: 0.55cqw 1.4cqw 0.5cqw;
+  border-radius: 0.8cqw;
+  color: #fff7e6;
+  background: linear-gradient(#a0642c, #7a461b);
+  border: 0.35cqw solid #3b1d06;
+  box-shadow: 0 0.35cqw 0 rgba(0, 0, 0, 0.35), inset 0 0.25cqw 0 rgba(255, 255, 255, 0.18);
+  text-shadow: 0 0.25cqw 0 rgba(0, 0, 0, 0.45);
+}
+#signs .sign-posto span { background: linear-gradient(#f1f5f9, #cbd5e1); color: #b91c1c; border-color: #7f1d1d; text-shadow: none; }
+#signs .sign-posto b { color: #dc2626; font-size: 1.15em; }
+#signs .sign-templo span { background: linear-gradient(#6d5a8f, #4b3a6b); border-color: #1e1530; color: #fde68a; }
+#signs .sign-torre span { background: linear-gradient(#475569, #1e293b); border-color: #0f172a; color: #fde68a; }
