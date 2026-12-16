@@ -7,7 +7,7 @@ import { MOVES } from '../data/moves.js';
 import { ITEMS } from '../data/items.js';
 import { ELEMENTS, effectiveness } from '../data/elements.js';
 import { maxHp, monName, xpForLevel, learnMove, canEvolve, evolve, STATUS_SHORT, STATUS_NAMES, MAX_LEVEL } from '../battle/mon.js';
-import { creatureSVG } from '../art/creatures.js';
+import { creatureArt as creatureSVG, humanArt } from '../art/gfx.js';
 import { characterSheet, frameRect, LOOKS } from '../art/sprites.js';
 import { Input } from '../engine/input.js';
 import { Audio } from '../engine/audio.js';
@@ -90,6 +90,14 @@ function fillText(game, text) {
 
 /** Pessoa em pixel art (16×16) ampliada sem borrar. dir: 'down' (de frente) ou 'up' (de costas). */
 function personCanvas(look, dir) {
+  const url = humanArt(look, dir === 'up');
+  if (url) {
+    const img = document.createElement('img');
+    img.className = 'bt-person3d';
+    img.alt = '';
+    img.src = url;
+    return img;
+  }
   const S = 8;
   const c = document.createElement('canvas');
   c.width = 16 * S;

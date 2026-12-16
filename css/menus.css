@@ -504,3 +504,8 @@
 .m-guide li.cur .m-gmark { color: #ea580c; }
 .m-guide .m-gtip { display: block; margin-top: 0.5cqw; font-weight: 700; color: #0e7490; font-size: 2.8cqw; }
 .m-getapas { font-weight: 700; color: #7a6f86; font-size: 0.85em; }
+
+/* ---------- retratos 3D ---------- */
+.m-pc-art img.crt3d, .m-mini img.crt3d, .m-dart img.crt3d, .m-sum-art img.crt3d, .m-de-art img.crt3d, .m-mc-art img.crt3d { width: 100%; height: 100%; display: block; object-fit: contain; position: relative; }
+.m-pcard.fainted .m-pc-art img { filter: grayscale(1); opacity: 0.55; }
+.m-sil img { filter: brightness(0); opacity: 0.3; }

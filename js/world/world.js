@@ -2,6 +2,7 @@
 import { TS, LEGEND, buildAtlas, tileSource } from '../art/tiles.js';
 import { characterSheet, drawItemBall } from '../art/sprites.js';
 import { creatureSVG } from '../art/creatures.js';
+import { gfxMode, onGfxChange, loadPortraits } from '../art/gfx.js';
 import { MAPS } from './maps.js';
 import { Input } from '../engine/input.js';
 import { Audio } from '../engine/audio.js';
@@ -42,6 +43,48 @@ export class World {
     this.time = 0;
     this.borderCache = {};
     this.hidden = new Set();
+    this.r3d = null;
+    this.use3d = false;
+    this.setupGfx();
+    onGfxChange(() => this.setupGfx());
+  }
+
+  /** Liga ou desliga o mundo 3D (um segundo canvas, atrás deste, que vira só a camada de balões e setas). */
+  setupGfx() {
+    const want = gfxMode() === '3d';
+    const screen = this.cv.parentElement;
+    if (!want) {
+      this.use3d = false;
+      if (screen) screen.classList.remove('g3d');
+      if (this.cv3d) this.cv3d.hidden = true;
+      return;
+    }
+    loadPortraits();
+    if (this.r3d) {
+      this.use3d = true;
+      this.cv3d.hidden = false;
+      screen.classList.add('g3d');
+      return;
+    }
+    if (this._loading3d) return;
+    this._loading3d = true;
+    import('../three/world3d.js')
+      .then(({ World3D }) => {
+        if (gfxMode() !== '3d') return;
+        const cv = document.createElement('canvas');
+        cv.id = 'world3d';
+        this.cv.insertAdjacentElement('beforebegin', cv);
+        this.cv3d = cv;
+        this.r3d = new World3D(this, cv, this.atlas);
+        this.use3d = true;
+        screen.classList.add('g3d');
+      })
+      .catch((e) => {
+        console.warn('Mundo 3D indisponível:', e);
+      })
+      .finally(() => {
+        this._loading3d = false;
+      });
   }
 
   /** Ajusta a altura do canvas ao visor: largura fixa de 15 ladrilhos, altura conforme a proporção da tela. */
@@ -408,6 +451,17 @@ export class World {
     const ctx = this.ctx;
     const p = this.player;
     if (!p || !this.map) return;
+    if (this.use3d && this.r3d) {
+      try {
+        this.render3d();
+        return;
+      } catch (e) {
+        console.warn('3D falhou, voltando ao clássico:', e);
+        this.use3d = false;
+        this.cv.parentElement.classList.remove('g3d');
+        if (this.cv3d) this.cv3d.hidden = true;
+      }
+    }
     const W = VW * TS;
     const H = VH * TS;
     // salas pequenas ficam paradas no meio da tela; mapas grandes seguem o jogador
@@ -464,38 +518,7 @@ export class World {
       ctx.drawImage(this.atlas, src[0], src[1] + 10, TS, 6, e.x * TS - cx, e.y * TS - cy + 10, TS, 6);
     }
     // balões
-    for (const em of this.emotes) {
-      const ex = Math.round(em.e.px - cx) + 3;
-      const ey = Math.round(em.e.py - cy) - 15;
-      ctx.fillStyle = '#2a2238';
-      ctx.fillRect(ex - 1, ey - 1, 12, 12);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(ex, ey, 10, 10);
-      ctx.fillRect(ex + 3, ey + 10, 3, 2);
-      if (em.kind === '!') {
-        ctx.fillStyle = '#e11d48';
-        ctx.fillRect(ex + 4, ey + 2, 2, 4);
-        ctx.fillRect(ex + 4, ey + 7, 2, 2);
-      } else if (em.kind === '?') {
-        ctx.fillStyle = '#2563eb';
-        ctx.fillRect(ex + 3, ey + 2, 4, 1);
-        ctx.fillRect(ex + 6, ey + 3, 1, 2);
-        ctx.fillRect(ex + 4, ey + 5, 2, 1);
-        ctx.fillRect(ex + 4, ey + 7, 2, 2);
-      } else if (em.kind === '♥') {
-        ctx.fillStyle = '#e11d48';
-        ctx.fillRect(ex + 2, ey + 3, 2, 2);
-        ctx.fillRect(ex + 6, ey + 3, 2, 2);
-        ctx.fillRect(ex + 2, ey + 4, 6, 2);
-        ctx.fillRect(ex + 3, ey + 6, 4, 1);
-        ctx.fillRect(ex + 4, ey + 7, 2, 1);
-      } else {
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(ex + 2, ey + 6, 1, 1);
-        ctx.fillRect(ex + 5, ey + 6, 1, 1);
-        ctx.fillRect(ex + 8, ey + 6, 1, 1);
-      }
-    }
+    for (const em of this.emotes) this.drawEmote(em, Math.round(em.e.px - cx) + 3, Math.round(em.e.py - cy) - 15);
     // escuridão das cavernas
     if (this.map.dark) {
       const r = this.st.bag.lanterna ? 78 : 34;
@@ -514,6 +537,73 @@ export class World {
     this.drawGuide(cx, cy);
   }
 
+  drawEmote(em, ex, ey) {
+    const ctx = this.ctx;
+    ctx.fillStyle = '#2a2238';
+    ctx.fillRect(ex - 1, ey - 1, 12, 12);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(ex, ey, 10, 10);
+    ctx.fillRect(ex + 3, ey + 10, 3, 2);
+    if (em.kind === '!') {
+      ctx.fillStyle = '#e11d48';
+      ctx.fillRect(ex + 4, ey + 2, 2, 4);
+      ctx.fillRect(ex + 4, ey + 7, 2, 2);
+    } else if (em.kind === '?') {
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(ex + 3, ey + 2, 4, 1);
+      ctx.fillRect(ex + 6, ey + 3, 1, 2);
+      ctx.fillRect(ex + 4, ey + 5, 2, 1);
+      ctx.fillRect(ex + 4, ey + 7, 2, 2);
+    } else if (em.kind === '♥') {
+      ctx.fillStyle = '#e11d48';
+      ctx.fillRect(ex + 2, ey + 3, 2, 2);
+      ctx.fillRect(ex + 6, ey + 3, 2, 2);
+      ctx.fillRect(ex + 2, ey + 4, 6, 2);
+      ctx.fillRect(ex + 3, ey + 6, 4, 1);
+      ctx.fillRect(ex + 4, ey + 7, 2, 1);
+    } else {
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(ex + 2, ey + 6, 1, 1);
+      ctx.fillRect(ex + 5, ey + 6, 1, 1);
+      ctx.fillRect(ex + 8, ey + 6, 1, 1);
+    }
+  }
+
+  /** Quadro no modo 3D: o mundo vai para o canvas 3D; aqui ficam só balões, escuridão, tom e seta. */
+  render3d() {
+    const ctx = this.ctx;
+    const p = this.player;
+    const W = VW * TS;
+    const H = VH * TS;
+    // durante a batalha o mapa fica escondido: não gasta a placa de vídeo
+    this._bt = this._bt || document.getElementById('battle');
+    if (this._bt && !this._bt.hidden && this._bt.childElementCount) return;
+    const dt = Math.min(0.1, Math.max(0, this.time - (this._t3 ?? this.time)));
+    this._t3 = this.time;
+    const proj = this.r3d.render(dt, W, H);
+    ctx.clearRect(0, 0, W, H);
+    if (!proj) return;
+    for (const em of this.emotes) {
+      const [hx, hy] = proj(em.e.px + TS / 2, em.e.py + TS / 2, 1.75);
+      this.drawEmote(em, Math.round(hx) - 5, Math.round(hy) - 12);
+    }
+    const [px, py] = proj(p.px + TS / 2, p.py + TS / 2, 0.5);
+    if (this.map.dark) {
+      const k = Math.abs(proj(p.px + TS * 1.5, p.py + TS / 2, 0.5)[0] - px) / TS || 1;
+      const r = (this.st.bag.lanterna ? 78 : 34) * k;
+      const grd = ctx.createRadialGradient(px, py, r * 0.35, px, py, r);
+      grd.addColorStop(0, 'rgba(0,0,0,0)');
+      grd.addColorStop(1, 'rgba(5,3,10,0.94)');
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (this.map.tint) {
+      ctx.fillStyle = this.map.tint;
+      ctx.fillRect(0, 0, W, H);
+    }
+    this.drawGuide(0, 0, proj);
+  }
+
   /** Alvo da seta de objetivo (recalculado algumas vezes por segundo). */
   guideTarget() {
     const p = this.player;
@@ -530,7 +620,7 @@ export class World {
     return this._g;
   }
 
-  drawGuide(cx, cy) {
+  drawGuide(cx, cy, proj = null) {
     const o = this.st && this.st.options;
     if (o && o.guide === false) return;
     if (this.g.lock > 0) return;
@@ -543,8 +633,8 @@ export class World {
     const H = VH * TS;
     const bob = Math.sin(this.time * 6) * 2;
     // centro do alvo na tela
-    const tx = t.x * TS - cx + TS / 2;
-    const ty = t.y * TS - cy + TS / 2;
+    const scr = proj ? (wx, wy, h = 0) => proj(wx, wy, h) : (wx, wy) => [wx - cx, wy - cy];
+    const [tx, ty] = scr(t.x * TS + TS / 2, t.y * TS + TS / 2);
     const onScreen = tx > 4 && tx < W - 4 && ty > 4 && ty < H - 4;
     let x;
     let y;
@@ -558,11 +648,10 @@ export class World {
       } else {
         ang = Math.PI / 2; // apontando para baixo, em cima do alvo
         x = tx;
-        y = ty - TS - 2 + bob;
+        y = (proj ? scr(t.x * TS + TS / 2, t.y * TS + TS / 2, 1.5)[1] - 6 : ty - TS - 2) + bob;
       }
     } else {
-      const px = p.px - cx + TS / 2;
-      const py = p.py - cy + TS / 2;
+      const [px, py] = scr(p.px + TS / 2, p.py + TS / 2);
       ang = Math.atan2(ty - py, tx - px);
       const m = 11;
       // até onde a reta do jogador ao alvo vai antes de sair da tela
@@ -606,7 +695,7 @@ export class World {
       const bob = Math.round(Math.sin(this.time * 3) * 1);
       ctx.fillStyle = 'rgba(0,0,0,0.2)';
       ctx.fillRect(x + 1, y + 13, 14, 3);
-      if (img.complete) ctx.drawImage(img, x - 8, y - 14 + bob, 32, 32);
+      if (img.complete && img.naturalWidth) ctx.drawImage(img, x - 8, y - 14 + bob, 32, 32);
       return;
     }
     if (look === 'none') return;

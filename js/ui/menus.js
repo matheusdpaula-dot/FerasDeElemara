@@ -7,7 +7,7 @@ import { ELEMENTS } from '../data/elements.js';
 import { QUESTS } from '../data/quests.js';
 import { questSteps, mainSteps, mainObjective, currentObjective, bossTip } from '../data/guide.js';
 import { calcStats, maxHp, monName, healMon, xpForLevel, STATUS_SHORT, STATUS_NAMES, MAX_LEVEL } from '../battle/mon.js';
-import { creatureSVG } from '../art/creatures.js';
+import { creatureArt as creatureSVG, gfxMode, setGfxMode, webglAvailable } from '../art/gfx.js';
 import { characterSheet, frameRect } from '../art/sprites.js';
 import { choose, say, toast, esc, setTextSpeed } from './ui.js';
 import { Input } from '../engine/input.js';
@@ -963,6 +963,10 @@ export function openCard(game) {
 
 // =================================================================================================== Opções
 const SPEEDS = ['', 'Lenta', 'Normal', 'Rápida'];
+function toggleGfx() {
+  if (!webglAvailable()) return;
+  setGfxMode(gfxMode() === '3d' ? '2d' : '3d');
+}
 export function openOptions(game) {
   const st = game.state;
   const o = (st.options = { textSpeed: 2, music: true, sfx: true, ...(st.options || {}) });
@@ -971,6 +975,7 @@ export function openOptions(game) {
     { key: 'music', label: 'Música' },
     { key: 'sfx', label: 'Efeitos sonoros' },
     { key: 'guide', label: 'Seta de objetivo' },
+    { key: 'gfx', label: 'Gráficos' },
     { key: 'done', label: 'Pronto' },
   ];
   const val = (k) => {
@@ -978,6 +983,7 @@ export function openOptions(game) {
     if (k === 'music') return `<span class="m-opt m-tog ${o.music ? 'on' : ''}">${o.music ? 'Ligada' : 'Desligada'}</span>`;
     if (k === 'sfx') return `<span class="m-opt m-tog ${o.sfx ? 'on' : ''}">${o.sfx ? 'Ligados' : 'Desligados'}</span>`;
     if (k === 'guide') return `<span class="m-opt m-tog ${o.guide !== false ? 'on' : ''}">${o.guide !== false ? 'Ligada' : 'Desligada'}</span>`;
+    if (k === 'gfx') return `<span class="m-opt m-tog ${gfxMode() === '3d' ? 'on' : ''}">${gfxMode() === '3d' ? '3D' : 'Clássico'}</span>`;
     return '';
   };
   const apply = () => {
@@ -989,6 +995,7 @@ export function openOptions(game) {
     if (k === 'textSpeed') o.textSpeed = Math.max(1, Math.min(3, o.textSpeed + d));
     else if (k === 'music' || k === 'sfx') o[k] = !o[k];
     else if (k === 'guide') o.guide = o.guide === false;
+    else if (k === 'gfx') toggleGfx();
     else return;
     apply();
     Audio.sfx('select');
@@ -1006,6 +1013,7 @@ export function openOptions(game) {
         music: 'Liga ou desliga as músicas do jogo.',
         sfx: 'Liga ou desliga os sons de botões, golpes e passos.',
         guide: 'Mostra uma seta no mapa apontando para o próximo objetivo (e para a saída certa).',
+        gfx: webglAvailable() ? '3D: mundo, pessoas e feras em modelos 3D. Clássico: o visual em pixel art, mais leve para aparelhos antigos.' : 'Este aparelho não tem suporte a 3D; o jogo usa o visual clássico.',
         done: 'Volta para o menu.',
       }[k];
       return `<div class="m-desc"><div><p>${t}</p></div></div>`;
@@ -1027,6 +1035,7 @@ export function openOptions(game) {
       if (k === 'done') return api.finish(null);
       if (k === 'textSpeed') o.textSpeed = (o.textSpeed % 3) + 1;
       else if (k === 'guide') o.guide = o.guide === false;
+      else if (k === 'gfx') toggleGfx();
       else o[k] = !o[k];
       apply();
       api.render();

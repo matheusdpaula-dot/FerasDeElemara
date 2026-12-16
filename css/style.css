@@ -57,6 +57,10 @@ button { font-family: inherit; color: inherit; -webkit-tap-highlight-color: tran
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
+#world3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+#world3d[hidden] { display: none; }
+#screen.g3d #world { position: relative; z-index: 1; }
+#screen.g3d #signs { display: none; }
 #battle { position: absolute; inset: 0; z-index: 5; }
 #battle[hidden] { display: none; }
 #fade {

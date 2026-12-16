@@ -815,6 +815,19 @@ function emblem(a, types, plan, g, legendary) {
 }
 
 /** O desenho de uma espécie como texto SVG. opts.back espelha (fera do jogador). */
+/** Tira atributos repetidos numa mesma etiqueta (fica o primeiro, como o navegador já mostrava): SVG com atributo
+ * repetido não abre como imagem. */
+function dedupeAttrs(svg) {
+  return svg.replace(/<[a-zA-Z][^>]*>/g, (tag) => {
+    const seen = new Set();
+    return tag.replace(/\s([a-zA-Z-:]+)="[^"]*"/g, (m, name) => {
+      if (seen.has(name)) return '';
+      seen.add(name);
+      return m;
+    });
+  });
+}
+
 export function creatureSVG(speciesId, opts = {}) {
   const key = `${speciesId}|${opts.back ? 1 : 0}|${opts.shiny ? 1 : 0}|${opts.cls || ''}`;
   // cada cópia na página recebe ids próprios (gradientes em SVG ocultos deixam de valer em alguns navegadores)
@@ -859,8 +872,8 @@ export function creatureSVG(speciesId, opts = {}) {
   const shadow = `<ellipse class="crt-shadow" cx="50" cy="90" rx="${n(shadowW)}" ry="${n(a.float ? 3 : 4)}" fill="url(#sh-§)"/>`;
   defs += `<radialGradient id="sh-§"><stop offset="0" stop-color="#000" stop-opacity="0.32"/><stop offset="0.7" stop-color="#000" stop-opacity="0.16"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`;
   const flip = opts.back ? ` transform="translate(100 0) scale(-1 1)"` : '';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="crt ${a.float ? 'crt-float' : ''} ${opts.cls || ''}" role="img" aria-label="${sp.name}"><defs>${defs}</defs>${shadow}<g${flip}>${inner}</g></svg>`;
-  cache.set(key, svg);
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="crt ${a.float ? 'crt-float' : ''} ${opts.cls || ''}" role="img" aria-label="${sp.name}"><defs>${defs}</defs>${shadow}<g${flip}>${inner}</g></svg>`;
+  cache.set(key, (svg = dedupeAttrs(svg)));
   return svg.replaceAll('§', 'c' + ++uid);
 }
 

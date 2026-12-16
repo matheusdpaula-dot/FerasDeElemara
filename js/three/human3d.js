@@ -1,0 +1,185 @@
+// Pessoas em 3D (o jogador e os NPCs), no estilo boneco de cabeça grande. As cores vêm das mesmas paletas da
+// arte 2D (LOOKS); cada tipo ganha seus acessórios. A pessoa olha para +Z; os pés ficam em y = 0.
+import { LOOKS } from '../art/sprites.js';
+import { THREE, Builder, GEO, mat, between, roundedBox, mix } from './kit.js';
+
+const OUT = '#1d1b2e';
+
+const CAPE = new Set(['brisa', 'marina', 'helio', 'duna', 'morvan', 'ignea', 'grao', 'celeste', 'ferro', 'umbra', 'nyx']);
+const ROBE = new Set(['elder', 'mystic', 'morvan', 'umbra', 'nyx', 'scientist']);
+
+function part(fn) {
+  const B = new Builder();
+  fn(B);
+  return B.build();
+}
+
+/** Monta a pessoa. Devolve um Group com userData.rig (pernas e braços que balançam). */
+export function buildHuman(lookId) {
+  const L = LOOKS[lookId] || LOOKS.man;
+  const kid = lookId === 'kid';
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  const hipY = 0.32;
+  const shY = 0.6;
+  const robe = ROBE.has(lookId);
+
+  // pernas (pivô no quadril)
+  const legs = [];
+  for (const x of [0.075, -0.075]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, hipY, 0);
+    pivot.add(part((B) => {
+      B.add(GEO.capsule, L.p, between([0, 0, 0], [0, -0.22, 0], 0.13, 0.13));
+      B.add(roundedBox(0.11, 0.07, 0.16, 0.03), L.b, { p: [0, -hipY + 0.035, 0.025] });
+    }));
+    body.add(pivot);
+    legs.push(pivot);
+  }
+
+  // tronco
+  body.add(part((B) => {
+    B.add(GEO.capsule, L.c, { p: [0, 0.47, 0], s: [0.3, 0.16, 0.22] });
+    if (robe) B.add(new THREE.CylinderGeometry(0.15, 0.24, 0.32, 20, 1, true), lookId === 'scientist' ? '#f8fafc' : L.c, { p: [0, 0.28, 0] });
+    if (lookId === 'scientist') B.add(GEO.capsule, '#f8fafc', { p: [0, 0.47, 0], s: [0.32, 0.165, 0.235] });
+    // cinto
+    if (!robe) B.add(GEO.cyl, mix(L.p, OUT, 0.35), { p: [0, 0.345, 0], s: [0.135, 0.035, 0.115] });
+    // mochila do trilheiro
+    if (lookId === 'hiker' || lookId === 'player') B.add(roundedBox(0.2, 0.22, 0.1, 0.035), lookId === 'player' ? '#f5b301' : '#92400e', { p: [0, 0.5, -0.14] });
+    if (CAPE.has(lookId)) B.add(new THREE.CylinderGeometry(0.17, 0.28, 0.5, 20, 1, true, Math.PI * 0.6, Math.PI * 0.8), mix(L.c, OUT, 0.25), { p: [0, 0.37, -0.02] });
+  }));
+
+  // braços (pivô no ombro)
+  const arms = [];
+  for (const x of [0.175, -0.175]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, shY, 0);
+    pivot.add(part((B) => {
+      B.add(GEO.capsule, lookId === 'scientist' ? '#f8fafc' : L.c, between([0, 0, 0], [x * 0.15, -0.16, 0], 0.1, 0.1));
+      B.add(GEO.sphereLo, L.s, { p: [x * 0.2, -0.25, 0.01], s: 0.05 });
+    }));
+    body.add(pivot);
+    arms.push(pivot);
+  }
+
+  // cabeça
+  const head = new THREE.Group();
+  head.position.set(0, 0.84, 0);
+  head.add(part((B) => {
+    B.add(GEO.sphere, L.s, { s: [0.21, 0.2, 0.2] });
+    // olhos e brilho
+    for (const x of [0.075, -0.075]) {
+      B.add(GEO.sphere, OUT, { p: [x, -0.01, 0.178], s: [0.034, 0.05, 0.022] }, 'gloss');
+      B.add(GEO.sphereLo, '#ffffff', { p: [x + 0.01, 0.008, 0.197], s: 0.011 }, 'glow');
+    }
+    B.add(GEO.sphereLo, '#fb7185', { p: [0.12, -0.06, 0.15], s: [0.03, 0.018, 0.012] });
+    B.add(GEO.sphereLo, '#fb7185', { p: [-0.12, -0.06, 0.15], s: [0.03, 0.018, 0.012] });
+    B.add(GEO.torus, mix(L.s, '#7f1d1d', 0.55), { p: [0, -0.08, 0.185], r: [0, 0, Math.PI], s: [0.025, 0.018, 0.05] });
+    // cabelo: calota que cobre topo e nuca
+    const cap = new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.52);
+    B.add(cap, L.h, { p: [0, 0.02, -0.01], r: [-0.35, 0, 0], s: [0.225, 0.22, 0.225] });
+    B.add(GEO.sphere, L.h, { p: [0, -0.02, -0.06], s: [0.215, 0.19, 0.17] });
+    // franja
+    B.add(GEO.sphere, L.h, { p: [0.06, 0.13, 0.13], r: [0.3, 0, 0.4], s: [0.09, 0.05, 0.06] });
+    B.add(GEO.sphere, L.h, { p: [-0.07, 0.14, 0.12], r: [0.3, 0, -0.5], s: [0.08, 0.05, 0.06] });
+    if (L.long) B.add(GEO.capsule, L.h, { p: [0, -0.16, -0.1], s: [0.36, 0.14, 0.12] });
+    if (lookId === 'lia') B.add(GEO.capsule, L.h, { p: [0, 0.02, -0.25], r: [-0.9, 0, 0], s: [0.1, 0.09, 0.1] });
+    if (lookId === 'oldman' || lookId === 'grao') B.add(GEO.sphere, L.h, { p: [0, -0.12, 0.13], s: [0.11, 0.07, 0.07] });
+    accessory(B, lookId, L);
+  }));
+  body.add(head);
+
+  if (kid) root.scale.setScalar(0.85);
+  root.userData.rig = { legs, arms, body, head };
+  return root;
+}
+
+function accessory(B, id, L) {
+  const brim = (y, r, color) => B.add(GEO.cyl, color, { p: [0, y, 0.0], s: [r, 0.015, r] });
+  switch (id) {
+    case 'player':
+      B.add(GEO.hemi, L.c, { p: [0, 0.07, 0], s: [0.225, 0.17, 0.225] });
+      B.add(GEO.cyl, L.c, { p: [0, 0.075, 0.18], r: [0.15, 0, 0], s: [0.12, 0.015, 0.1] });
+      B.add(GEO.sphereLo, '#ffffff', { p: [0, 0.2, 0.12], s: [0.04, 0.03, 0.02] });
+      break;
+    case 'guard':
+      B.add(GEO.cyl, '#1e3a8a', { p: [0, 0.16, 0], s: [0.2, 0.09, 0.2] });
+      B.add(GEO.cyl, '#111827', { p: [0, 0.11, 0.16], r: [0.2, 0, 0], s: [0.13, 0.012, 0.09] });
+      B.add(GEO.sphereLo, '#facc15', { p: [0, 0.17, 0.2], s: 0.025 }, 'gloss');
+      break;
+    case 'sailor':
+      B.add(GEO.cyl, '#f8fafc', { p: [0, 0.18, 0], s: [0.17, 0.07, 0.17] });
+      brim(0.15, 0.23, '#f8fafc');
+      break;
+    case 'miner':
+      B.add(GEO.hemi, '#facc15', { p: [0, 0.07, 0], s: [0.24, 0.21, 0.24] }, 'gloss');
+      brim(0.075, 0.27, '#eab308');
+      B.add(GEO.cyl, '#fef9c3', { p: [0, 0.16, 0.2], r: [Math.PI / 2, 0, 0], s: [0.045, 0.04, 0.045] }, 'glow');
+      break;
+    case 'fisher':
+    case 'ranger':
+    case 'hiker':
+      B.add(GEO.cyl, id === 'fisher' ? '#facc15' : '#a16207', { p: [0, 0.17, 0], s: [0.17, 0.09, 0.17] });
+      brim(0.13, 0.3, id === 'fisher' ? '#eab308' : '#854d0e');
+      break;
+    case 'healer':
+      B.add(roundedBox(0.2, 0.08, 0.12, 0.02), '#ffffff', { p: [0, 0.2, 0.04] });
+      B.add(GEO.box, '#e11d48', { p: [0, 0.2, 0.105], s: [0.05, 0.015, 0.005] }, 'glow');
+      B.add(GEO.box, '#e11d48', { p: [0, 0.2, 0.105], s: [0.015, 0.05, 0.005] }, 'glow');
+      break;
+    case 'noble':
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        B.add(GEO.cone4, '#facc15', { p: [Math.sin(a) * 0.13, 0.25, Math.cos(a) * 0.13], s: [0.03, 0.08, 0.03] }, 'gloss');
+      }
+      B.add(GEO.cyl, '#facc15', { p: [0, 0.2, 0], s: [0.14, 0.04, 0.14] }, 'gloss');
+      break;
+    case 'mystic':
+      B.add(GEO.sphere, '#7c3aed', { p: [0, 0.14, 0], s: [0.24, 0.14, 0.24] });
+      B.add(GEO.octa, '#f0abfc', { p: [0, 0.16, 0.22], s: 0.035 }, 'glow');
+      break;
+    case 'morvan':
+    case 'umbra':
+      B.add(GEO.cone, mix(L.c, '#000000', 0.2), { p: [0, 0.25, -0.03], r: [-0.2, 0, 0], s: [0.25, 0.42, 0.25] });
+      break;
+    case 'grunt':
+    case 'rasgo':
+    case 'cinza':
+      B.add(GEO.hemi, '#2e1065', { p: [0, 0.05, 0], s: [0.235, 0.2, 0.235] });
+      B.add(GEO.torus, '#a78bfa', { p: [0, 0.03, 0.0], r: [Math.PI / 2, 0, 0], s: [0.215, 0.215, 0.5] }, 'glow');
+      break;
+    case 'elder':
+      B.add(GEO.torus, '#facc15', { p: [0, 0.13, 0], r: [Math.PI / 2, 0, 0], s: [0.2, 0.2, 0.4] }, 'gloss');
+      break;
+    case 'celeste':
+    case 'brisa':
+      B.add(GEO.sphere, '#e0f2fe', { p: [0.15, 0.15, 0.05], r: [0, 0, 0.6], s: [0.09, 0.03, 0.05] });
+      break;
+    case 'ignea':
+      for (const [x, k] of [[0, 1], [0.08, 0.7], [-0.08, 0.7]]) B.add(GEO.cone, '#f97316', { p: [x, 0.26, -0.02], s: [0.05 * k, 0.16 * k, 0.05 * k] }, 'glow');
+      break;
+    default:
+      break;
+  }
+}
+
+/** Anima a pessoa: passo (0..1 dentro de um ladrilho) e se está andando. */
+export function poseHuman(root, moving, t, alt, time) {
+  const rig = root.userData.rig;
+  if (!rig) return;
+  if (moving) {
+    const sw = Math.sin(t * Math.PI) * 0.75 * (alt ? 1 : -1);
+    rig.legs[0].rotation.x = sw;
+    rig.legs[1].rotation.x = -sw;
+    rig.arms[0].rotation.x = -sw * 0.8;
+    rig.arms[1].rotation.x = sw * 0.8;
+    rig.body.position.y = Math.abs(Math.sin(t * Math.PI)) * 0.035;
+  } else {
+    for (const l of rig.legs) l.rotation.x *= 0.6;
+    for (const a of rig.arms) a.rotation.x *= 0.6;
+    rig.arms[0].rotation.z = 0.06 + Math.sin(time * 2) * 0.03;
+    rig.arms[1].rotation.z = -0.06 - Math.sin(time * 2) * 0.03;
+    rig.body.position.y = Math.sin(time * 2.2) * 0.006;
+  }
+}
