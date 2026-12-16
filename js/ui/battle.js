@@ -230,8 +230,8 @@ class BattleScreen {
         <div class="bt-trainer player gone"></div>
         <div class="bt-mon enemy gone"><div class="bt-sprite"></div></div>
         <div class="bt-mon player gone"><div class="bt-sprite"></div></div>
-        <div class="bt-fx"></div>
       </div>
+      <div class="bt-fx"></div>
       <div class="bt-balls enemy off"></div>
       <div class="bt-balls player off"></div>
       <div class="bt-info enemy off">
