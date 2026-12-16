@@ -726,7 +726,17 @@ game.loop();
 game.titleScreen();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  navigator.serviceWorker
+    .register('./sw.js', { updateViaCache: 'none' })
+    .then((reg) => reg.update())
+    .catch(() => {});
+  // versão nova instalada: recarrega sozinho se ainda estiver na tela de título (no meio do jogo, vale na próxima abertura)
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloaded || (window.game && window.game.state)) return;
+    reloaded = true;
+    location.reload();
+  });
 }
 
 export { game, SELO_NAMES };
