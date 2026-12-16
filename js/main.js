@@ -181,14 +181,17 @@ class Game {
     if (p.scripted || this.lock) return;
     const st = this.state;
     st.steps++;
-    if (st.repel > 0) {
-      st.repel--;
-      if (st.repel === 0) this.lockWhile(() => say('O efeito do Repelente acabou. As feras selvagens voltaram a farejar por aí.'));
-    }
     const warp = m.warps.find((wp) => wp.x === p.x && wp.y === p.y);
     if (warp) {
       this.warp(warp.to, warp.tx, warp.ty, warp.dir);
       return;
+    }
+    if (st.repel > 0) {
+      st.repel--;
+      if (st.repel === 0) {
+        this.lockWhile(() => say('O efeito do Repelente acabou. As feras selvagens voltaram a farejar por aí.'));
+        return;
+      }
     }
     const trig = (m.triggers || []).find((t) => t.tiles.some(([x, y]) => x === p.x && y === p.y) && this.check(t.if));
     if (trig) {
@@ -587,11 +590,12 @@ class Game {
       };
       let fast = false;
       const pop = Input.push((btn) => {
-        if (btn === 'a' || btn === 'b') {
-          if (roll.classList.contains('ended')) finish();
-          else fast = !fast;
-          roll.style.animationDuration = fast ? '12s' : '';
-        }
+        if (btn !== 'a' && btn !== 'b') return;
+        if (roll.classList.contains('ended')) return finish();
+        // A/B acelera (ou volta ao normal) sem pular o texto
+        fast = !fast;
+        const anim = roll.getAnimations ? roll.getAnimations()[0] : null;
+        if (anim) anim.playbackRate = fast ? 5 : 1;
       });
       el.addEventListener('click', () => roll.classList.contains('ended') && finish());
       roll.addEventListener('animationend', () => roll.classList.add('ended'));

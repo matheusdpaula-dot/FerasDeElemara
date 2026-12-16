@@ -181,6 +181,10 @@ async function lenda(S, cfg) {
   } else {
     await S.say(cfg.ran);
   }
+  if (S.flag(cfg.id)) {
+    const todas = ['terravox', 'voltempest', 'solarion', 'abismara'].every((f) => S.flag(f));
+    S.quest('q_lendas', todas ? 'feita' : 'ativa');
+  }
 }
 
 // ================================================================================================ SCRIPTS

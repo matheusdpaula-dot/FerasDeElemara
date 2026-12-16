@@ -183,6 +183,7 @@ export const REGION2 = [
     music: 'cave',
     border: 'C',
     bg: 'cave',
+    ground: 'c',
     rows: [
       'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC',
       'CCCCCCCCCCCCCCCCCCCCCC^CCCCCCC',
@@ -238,6 +239,7 @@ export const REGION2 = [
     music: 'snow',
     border: '#',
     bg: 'mountain',
+    ground: '*',
     rows: [
       'PPPPPPPPPPP**PPPPPPPPPPP',
       'P*****%%%%*::*%%%%*****P',
@@ -346,7 +348,7 @@ export const REGION2 = [
     people: [
       { x: 3, y: 4, id: 'ap1', name: 'Aprendiz Inverno', look: 'boy', dir: 'right', trainer: 'tg_inverno', range: 4 },
       { x: 8, y: 7, id: 'ap2', name: 'Aprendiz Garoa', look: 'girl', dir: 'left', trainer: 'tg_garoa', range: 4 },
-      { x: 2, y: 9, id: 'ap3', name: 'Aprendiz Flóquio', look: 'kid', dir: 'right', trainer: 'tg_floquio', range: 4 },
+      { x: 3, y: 10, id: 'ap3', name: 'Aprendiz Flóquio', look: 'kid', dir: 'right', trainer: 'tg_floquio', range: 4 },
     ],
   }),
   posto('posto_geada', 'geada', 'medio', [{ x: 8, y: 5, id: 'esquiador2', name: 'Esquiador Renê', look: 'boy', dir: 'left', talk: 'posto_rene' }]),

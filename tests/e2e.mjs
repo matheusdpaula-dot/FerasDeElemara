@@ -98,7 +98,7 @@ await snap('lia-fim');
 await page.evaluate(() => game.warp('rota1', 10, 25, 'up'));
 await idle();
 await snap('rota1');
-await page.evaluate(() => game.wildFlow(window.__elemara.createMon('pipilo', 3)));
+await page.evaluate(() => { game.wildFlow(window.__elemara.createMon('pipilo', 3)); });
 await page.waitForTimeout(1200);
 await snap('selvagem');
 check(await drive(() => game.lock === 0 && document.querySelector('#battle').hidden, { max: 600 }), 'batalha selvagem não terminou');

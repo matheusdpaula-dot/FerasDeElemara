@@ -134,7 +134,8 @@ export function setupInput(root) {
     pad.addEventListener('pointercancel', end);
     pad.addEventListener('contextmenu', (e) => e.preventDefault());
   }
-  document.addEventListener('pointerdown', gesture, { passive: true });
+  // o iPhone só libera o som quando o dedo sai da tela (pointerup/touchend/click), não ao encostar
+  for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click']) document.addEventListener(ev, gesture, { passive: true });
   // evita zoom com toque duplo no iPhone
   document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
   document.addEventListener('gesturestart', (e) => e.preventDefault());

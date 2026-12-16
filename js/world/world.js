@@ -133,6 +133,7 @@ export class World {
     const d = Input.dir();
     if (!d) {
       p.turnT = 0;
+      p.wasWalking = false;
       return;
     }
     if (d !== p.dir && p.turnT <= 0 && !p.wasWalking) {
@@ -338,8 +339,9 @@ export class World {
     if (!p || !this.map) return;
     const W = VW * TS;
     const H = VH * TS;
-    const cx = Math.round(p.px + TS / 2 - W / 2);
-    const cy = Math.round(p.py + TS / 2 - H / 2);
+    // salas pequenas ficam paradas no meio da tela; mapas grandes seguem o jogador
+    const cx = this.map.w <= VW && !this.map.border ? Math.round((this.map.w * TS - W) / 2) : Math.round(p.px + TS / 2 - W / 2);
+    const cy = this.map.h <= VH && !this.map.border ? Math.round((this.map.h * TS - H) / 2) : Math.round(p.py + TS / 2 - H / 2);
     const frame = Math.floor(this.time * 2) % 2;
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, W, H);

@@ -340,8 +340,8 @@ function caveFace(c, r) {
   px(c, 0, 0, C.cw1, 16, 2);
   px(c, 0, 14, C.cw3, 16, 2);
 }
-function sign(c, r) {
-  grass(c, r);
+function sign(c, r, f, base = grass) {
+  base(c, r, 0);
   px(c, 7, 9, '#7a4f28', 2, 6);
   px(c, 2, 3, '#c08a4a', 12, 7);
   px(c, 3, 4, '#d9a86a', 10, 1);
@@ -505,17 +505,25 @@ function statue(c) {
   px(c, 4, 1, '#b8b8c8', 8, 4);
   px(c, 5, 2, '#dcdce6', 3, 2);
 }
-function grave(c, r) {
-  grass(c, r);
+function grave(c, r, f, base = grass) {
+  base(c, r, 0);
   px(c, 4, 3, '#9a9aa8', 8, 11);
   px(c, 5, 2, '#9a9aa8', 6, 1);
   px(c, 7, 5, '#5f5f6e', 2, 6);
   px(c, 5, 7, '#5f5f6e', 6, 2);
-  px(c, 3, 14, '#3f8f3a', 10, 1);
+  if (base === grass) px(c, 3, 14, '#3f8f3a', 10, 1);
 }
+// placas e túmulos também em outros chãos (areia, neve, cinza, lama, caverna, pedra, trilha)
+const OVER_BASES = { sand, snow, ash, mud, cave, stone, path };
 
 // tile → [pintor, variantes]
 const PAINTERS = {
+  ...Object.fromEntries(
+    Object.entries(OVER_BASES).flatMap(([b, fn]) => [
+      [`sign_${b}`, [(c, r, f) => sign(c, r, f, fn), 1]],
+      [`grave_${b}`, [(c, r, f) => grave(c, r, f, fn), 1]],
+    ]),
+  ),
   grass: [grass, 4],
   tall: [tall, 1, 2],
   path: [path, 3],
@@ -623,6 +631,17 @@ export function tileSource(map, x, y, frame) {
   if (ch === '#' && below !== '#') name = 'cliffFace';
   else if (ch === 'C' && below !== 'C') name = 'caveFace';
   else if (def.roof && !(LEGEND[below] && LEGEND[below].roof)) name += 'e';
+  else if (name === 'sign' || name === 'grave') {
+    // pinta por cima do chão que estiver em volta
+    const count = {};
+    for (const [dx, dy] of [[0, 1], [0, -1], [-1, 0], [1, 0]]) {
+      const n = map.rows[y + dy] && map.rows[y + dy][x + dx];
+      const t = n && LEGEND[n] && LEGEND[n].walk ? LEGEND[n].tile : null;
+      if (t) count[t] = (count[t] || 0) + 1;
+    }
+    const base = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
+    if (base && PAINTERS[`${name}_${base[0]}`]) name = `${name}_${base[0]}`;
+  }
   const p = PAINTERS[name];
   const variants = p ? p[1] : 1;
   const frames = p ? p[2] || 1 : 1;
