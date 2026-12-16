@@ -8,7 +8,7 @@ export const TRAINERS = {
   lia1: {
     name: 'Lia',
     look: 'lia',
-    team: [['@lia', 5]],
+    team: [['@lia', 4]],
     prize: 150,
     music: 'trainer',
     intro: [
@@ -42,7 +42,7 @@ export const TRAINERS = {
   lia3: {
     name: 'Lia',
     look: 'lia',
-    team: [['ventarola', 23], ['cascarim', 23], ['faiscol', 24], ['@lia', 25]],
+    team: [['ventarola', 21], ['cascarim', 21], ['faiscol', 22], ['@lia', 24]],
     prize: 1000,
     music: 'trainer',
     intro: [
@@ -59,7 +59,7 @@ export const TRAINERS = {
   lia4: {
     name: 'Lia',
     look: 'lia',
-    team: [['ventarola', 33], ['volturia', 34], ['cascudao', 34], ['raposombra', 34], ['@lia', 36]],
+    team: [['ventarola', 29], ['volturia', 30], ['cascudao', 30], ['raposombra', 30], ['@lia', 33]],
     prize: 1440,
     music: 'trainer',
     intro: [
@@ -77,7 +77,7 @@ export const TRAINERS = {
   lia_final: {
     name: 'Campeã Lia',
     look: 'lia',
-    team: [['tempestral', 55], ['volturia', 55], ['cascudao', 56], ['raposombra', 56], ['pinguelor', 56], ['@lia', 58]],
+    team: [['tempestral', 46], ['volturia', 46], ['cascudao', 47], ['raposombra', 47], ['pinguelor', 47], ['@lia', 51]],
     prize: 11600,
     music: 'boss',
     bg: 'temple',
@@ -100,7 +100,7 @@ export const TRAINERS = {
   g_brisa: {
     name: 'Guardiã Brisa',
     look: 'brisa',
-    team: [['nimbim', 12], ['plumim', 13], ['ventarola', 15]],
+    team: [['nimbim', 9], ['plumim', 10], ['ventarola', 14]],
     prize: 1500,
     music: 'trainer',
     bg: 'temple',
@@ -118,7 +118,7 @@ export const TRAINERS = {
   g_marina: {
     name: 'Guardiã Marina',
     look: 'marina',
-    team: [['medusim', 19], ['coralim', 20], ['lodossapo', 21], ['enguim', 22]],
+    team: [['medusim', 16], ['coralim', 17], ['pantanito', 18], ['enguim', 20]],
     prize: 2600,
     music: 'trainer',
     bg: 'temple',
@@ -136,7 +136,7 @@ export const TRAINERS = {
   g_helio: {
     name: 'Guardião Hélio',
     look: 'helio',
-    team: [['nevim', 25], ['pinguelor', 26], ['geadal', 28]],
+    team: [['nevim', 22], ['pinguelor', 24], ['geadal', 26]],
     prize: 3400,
     music: 'trainer',
     bg: 'temple',
@@ -155,7 +155,7 @@ export const TRAINERS = {
   g_duna: {
     name: 'Guardiã Duna',
     look: 'duna',
-    team: [['cavucao', 31], ['cascudao', 32], ['espinhal', 33], ['rochedo', 34]],
+    team: [['cavucao', 26], ['cascudao', 27], ['espinhal', 28], ['rochedo', 29]],
     prize: 4100,
     music: 'trainer',
     bg: 'temple',
@@ -173,7 +173,7 @@ export const TRAINERS = {
   g_morvan: {
     name: 'Guardião Morvan',
     look: 'morvan',
-    team: [['lodacal', 36], ['noctivago', 37], ['paladumbrio', 37], ['penumbra', 39]],
+    team: [['lodacal', 31], ['noctivago', 32], ['elmim', 32], ['penumbra', 36]],
     prize: 4700,
     music: 'trainer',
     bg: 'temple',
@@ -192,7 +192,7 @@ export const TRAINERS = {
   g_ignea: {
     name: 'Guardiã Ígnea',
     look: 'ignea',
-    team: [['fornalha', 43], ['pirilume', 44], ['salamandro', 44], ['dracoal', 46]],
+    team: [['fornalha', 37], ['pirilume', 38], ['salamandro', 38], ['dracoal', 42]],
     prize: 5500,
     music: 'trainer',
     bg: 'temple',
@@ -213,7 +213,7 @@ export const TRAINERS = {
   mo_porta: {
     name: 'Recruta do Eclipse',
     look: 'grunt',
-    team: [['roedim', 8], ['lodim', 8]],
+    team: [['roedim', 7], ['lodim', 7]],
     prize: 250,
     music: 'eclipse',
     intro: [
@@ -227,7 +227,7 @@ export const TRAINERS = {
   mo_recruta1: {
     name: 'Recruta do Eclipse',
     look: 'grunt',
-    team: [['cobrim', 8], ['brumim', 9]],
+    team: [['cobrim', 6], ['brumim', 7]],
     prize: 270,
     music: 'eclipse',
     intro: [
@@ -240,7 +240,7 @@ export const TRAINERS = {
   mo_sargento: {
     name: 'Sargento Fumaça',
     look: 'grunt',
-    team: [['lodim', 9], ['morceguim', 10], ['brumim', 11]],
+    team: [['lodim', 6], ['morceguim', 7], ['brumim', 8]],
     prize: 700,
     music: 'eclipse',
     intro: [
@@ -257,7 +257,7 @@ export const TRAINERS = {
   ar_porta: {
     name: 'Recruta do Eclipse',
     look: 'grunt',
-    team: [['roedim', 14], ['lodim', 15]],
+    team: [['roedim', 13], ['lodim', 14]],
     prize: 450,
     music: 'eclipse',
     intro: [
@@ -270,7 +270,7 @@ export const TRAINERS = {
   ar_rec1: {
     name: 'Recruta do Eclipse',
     look: 'grunt',
-    team: [['cobrim', 14], ['morceguim', 15]],
+    team: [['cobrim', 13], ['morceguim', 14]],
     prize: 450,
     music: 'eclipse',
     intro: [
@@ -283,7 +283,7 @@ export const TRAINERS = {
   ar_rec2: {
     name: 'Recruta do Eclipse',
     look: 'grunt',
-    team: [['lodim', 15], ['brumim', 15]],
+    team: [['lodim', 14], ['brumim', 14]],
     prize: 450,
     music: 'eclipse',
     intro: [
@@ -296,7 +296,7 @@ export const TRAINERS = {
   ar_rec3: {
     name: 'Recruta do Eclipse',
     look: 'grunt',
-    team: [['roedim', 15], ['cofrim', 15]],
+    team: [['roedim', 14], ['cofrim', 14]],
     prize: 450,
     music: 'eclipse',
     intro: [
@@ -309,7 +309,7 @@ export const TRAINERS = {
   ar_rec4: {
     name: 'Recruta do Eclipse',
     look: 'grunt',
-    team: [['medusim', 15], ['pantanito', 16]],
+    team: [['medusim', 14], ['pantanito', 15]],
     prize: 480,
     music: 'eclipse',
     intro: [
@@ -322,7 +322,7 @@ export const TRAINERS = {
   rasgo1: {
     name: 'Comandante Rasgo',
     look: 'rasgo',
-    team: [['cofrim', 16], ['chifrim', 17], ['roedim', 18]],
+    team: [['cofrim', 15], ['chifrim', 16], ['roedim', 17]],
     prize: 1100,
     music: 'eclipse',
     intro: [
@@ -341,7 +341,7 @@ export const TRAINERS = {
   cv_recruta: {
     name: 'Recruta do Eclipse',
     look: 'grunt',
-    team: [['cavuquim', 16], ['lodim', 16], ['cofrim', 17]],
+    team: [['cavuquim', 15], ['lodim', 15], ['cofrim', 16]],
     prize: 510,
     music: 'eclipse',
     intro: [
@@ -355,7 +355,7 @@ export const TRAINERS = {
   ds_tuca: {
     name: 'Recruta do Eclipse',
     look: 'grunt',
-    team: [['viperal', 27], ['cofrim', 28]],
+    team: [['viperal', 26], ['cofrim', 27]],
     prize: 840,
     music: 'eclipse',
     intro: [
@@ -368,7 +368,7 @@ export const TRAINERS = {
   ru_rec1: {
     name: 'Recruta do Eclipse',
     look: 'grunt',
-    team: [['cofrim', 28], ['elmim', 29]],
+    team: [['cofrim', 27], ['elmim', 28]],
     prize: 870,
     music: 'eclipse',
     intro: [
@@ -381,7 +381,7 @@ export const TRAINERS = {
   ru_rec2: {
     name: 'Recruta do Eclipse',
     look: 'grunt',
-    team: [['lodacal', 29], ['noctivago', 29]],
+    team: [['lodacal', 28], ['noctivago', 28]],
     prize: 870,
     music: 'eclipse',
     intro: [
@@ -394,7 +394,7 @@ export const TRAINERS = {
   cinza: {
     name: 'Tenente Cinza',
     look: 'cinza',
-    team: [['engrenor', 30], ['ionim', 30], ['cofrao', 31]],
+    team: [['engrenor', 26], ['ionim', 26], ['cofrim', 28]],
     prize: 1900,
     music: 'eclipse',
     intro: [
@@ -411,7 +411,7 @@ export const TRAINERS = {
   pt_rec: {
     name: 'Recruta do Eclipse',
     look: 'grunt',
-    team: [['lodacal', 32], ['viperal', 32]],
+    team: [['lodacal', 31], ['viperal', 31]],
     prize: 960,
     music: 'eclipse',
     intro: [
@@ -424,7 +424,7 @@ export const TRAINERS = {
   forja_porta: {
     name: 'Recruta do Eclipse',
     look: 'grunt',
-    team: [['raposombra', 37], ['lodacal', 37]],
+    team: [['raposombra', 36], ['lodacal', 36]],
     prize: 1110,
     music: 'eclipse',
     intro: [
@@ -437,7 +437,7 @@ export const TRAINERS = {
   fj_rec1: {
     name: 'Recruta do Eclipse',
     look: 'grunt',
-    team: [['fornalha', 37], ['cofrao', 37]],
+    team: [['fornalha', 36], ['cofrao', 36]],
     prize: 1110,
     music: 'eclipse',
     intro: [
@@ -450,7 +450,7 @@ export const TRAINERS = {
   fj_rec2: {
     name: 'Recruta do Eclipse',
     look: 'grunt',
-    team: [['viperal', 37], ['salamandro', 38]],
+    team: [['viperal', 36], ['salamandro', 37]],
     prize: 1140,
     music: 'eclipse',
     intro: [
@@ -463,7 +463,7 @@ export const TRAINERS = {
   fj_rec3: {
     name: 'Recruta do Eclipse',
     look: 'grunt',
-    team: [['noctivago', 38], ['lodacal', 38]],
+    team: [['noctivago', 37], ['lodacal', 37]],
     prize: 1140,
     music: 'eclipse',
     intro: [
@@ -476,7 +476,7 @@ export const TRAINERS = {
   fj_rec4: {
     name: 'Recruta do Eclipse',
     look: 'grunt',
-    team: [['raposombra', 38], ['engrenor', 38]],
+    team: [['raposombra', 37], ['engrenor', 37]],
     prize: 1140,
     music: 'eclipse',
     intro: [
@@ -489,7 +489,7 @@ export const TRAINERS = {
   rasgo2: {
     name: 'Comandante Rasgo',
     look: 'rasgo',
-    team: [['cofrao', 38], ['taurock', 38], ['lodacal', 39], ['roedim', 40]],
+    team: [['cofrao', 33], ['taurock', 33], ['lodacal', 34], ['roedim', 37]],
     prize: 2400,
     music: 'eclipse',
     intro: [
@@ -506,7 +506,7 @@ export const TRAINERS = {
   nyx: {
     name: 'Mestra Nyx',
     look: 'nyx',
-    team: [['noctivago', 41], ['paladumbrio', 42], ['raposombra', 42], ['nevasma', 43], ['eclipsar', 44]],
+    team: [['noctivago', 34], ['paladumbrio', 36], ['raposombra', 35], ['nevasma', 36], ['eclipsar', 40]],
     prize: 4400,
     music: 'boss',
     intro: [
@@ -527,7 +527,7 @@ export const TRAINERS = {
   m_celeste: {
     name: 'Mestra Celeste',
     look: 'celeste',
-    team: [['aquilardo', 47], ['aurelux', 48], ['tempestral', 48], ['floralia', 49], ['celestrix', 50]],
+    team: [['aquilardo', 42], ['aurelux', 43], ['tempestral', 43], ['floralia', 44], ['zefiron', 47]],
     prize: 7500,
     music: 'trainer',
     bg: 'temple',
@@ -545,7 +545,7 @@ export const TRAINERS = {
   m_ferro: {
     name: 'Mestre Ferro',
     look: 'ferro',
-    team: [['escarabronze', 48], ['aceraguia', 49], ['cascudao', 49], ['paladumbrio', 50], ['titanox', 50]],
+    team: [['escarabronze', 43], ['aceraguia', 44], ['cascudao', 44], ['paladumbrio', 45], ['titanox', 47]],
     prize: 7500,
     music: 'trainer',
     bg: 'temple',
@@ -560,7 +560,7 @@ export const TRAINERS = {
   m_umbra: {
     name: 'Mestra Umbra',
     look: 'umbra',
-    team: [['toxoptera', 49], ['viperal', 49], ['medusalto', 50], ['cofrao', 50], ['eclipsar', 51]],
+    team: [['toxoptera', 44], ['viperal', 44], ['medusalto', 45], ['cofrao', 45], ['eclipsar', 48]],
     prize: 7650,
     music: 'trainer',
     bg: 'temple',
@@ -578,7 +578,7 @@ export const TRAINERS = {
   m_aurelio: {
     name: 'Grão-Mestre Aurélio',
     look: 'grao',
-    team: [['trovejante', 52], ['avalanchor', 52], ['serpemar', 53], ['carvalhor', 53], ['prismor', 54], ['dracoal', 55]],
+    team: [['trovejante', 45], ['avalanchor', 45], ['serpemar', 46], ['carvalhor', 46], ['prismor', 47], ['dracoal', 50]],
     prize: 11000,
     music: 'boss',
     bg: 'temple',
@@ -598,7 +598,7 @@ export const TRAINERS = {
   r1_caio: {
     name: 'Menino Caio',
     look: 'kid',
-    team: [['pipilo', 3], ['roedim', 4]],
+    team: [['pipilo', 2], ['roedim', 3]],
     prize: 80,
     intro: [
       'Ei! Você tem uma fera? Eu também! Ganhei ontem! Bora ver quem é mais forte?',
@@ -610,7 +610,7 @@ export const TRAINERS = {
   r1_bruno: {
     name: 'Lenhador Bruno',
     look: 'hiker',
-    team: [['sementim', 4], ['chifrim', 5]],
+    team: [['sementim', 3], ['chifrim', 4]],
     prize: 100,
     intro: [
       'Opa! Eu corto lenha, mas só galho caído. As feras-planta ficam bravas se eu mexo em árvore viva.',
@@ -622,7 +622,7 @@ export const TRAINERS = {
   r1_lara: {
     name: 'Estudante Lara',
     look: 'girl',
-    team: [['larvim', 4], ['petalim', 5]],
+    team: [['larvim', 3], ['petalim', 4]],
     prize: 120,
     intro: [
       'Espera! Tô fazendo um trabalho da escola sobre batalhas e preciso de dados! Você vai ser minha cobaia!',
@@ -634,7 +634,7 @@ export const TRAINERS = {
   tv_kiko: {
     name: 'Aprendiz Kiko',
     look: 'kid',
-    team: [['pipilo', 10], ['nimbim', 11]],
+    team: [['pipilo', 8], ['nimbim', 9]],
     prize: 260,
     intro: [
       'A Guardiã Brisa me ensinou a ficar de boa. Tô de boa. Totalmente de boa. ME ENFRENTA!',
@@ -646,7 +646,7 @@ export const TRAINERS = {
   tv_sol: {
     name: 'Aprendiz Sol',
     look: 'girl',
-    team: [['plumim', 11], ['polenim', 12]],
+    team: [['plumim', 9], ['polenim', 10]],
     prize: 290,
     intro: [
       'Shhh… eu tava meditando. Tava quase levitando!',
@@ -658,7 +658,7 @@ export const TRAINERS = {
   bq_bia: {
     name: 'Coletora Bia',
     look: 'girl',
-    team: [['larvim', 6], ['casulao', 7], ['vagalumim', 7]],
+    team: [['larvim', 5], ['casulao', 7], ['vagalumim', 6]],
     prize: 160,
     intro: [
       'Psiu! Não pisa aí! Tem um Larvim dormindo naquela folha. Eu coleciono feras do bosque!',
@@ -670,7 +670,7 @@ export const TRAINERS = {
   bq_davi: {
     name: 'Escoteiro Davi',
     look: 'kid',
-    team: [['cogumim', 7], ['sementim', 7]],
+    team: [['cogumim', 6], ['sementim', 6]],
     prize: 170,
     intro: [
       'Sempre alerta! Escoteiro Davi, às ordens! Já tenho distintivo de nó, de fogueira e de batalha!',
@@ -682,7 +682,7 @@ export const TRAINERS = {
   bq_rui: {
     name: 'Guarda-florestal Rui',
     look: 'ranger',
-    team: [['polenim', 7], ['brumim', 8]],
+    team: [['polenim', 6], ['brumim', 7]],
     prize: 200,
     intro: [
       'Alto! Guarda-florestal Rui. Este bosque é protegido: sem lixo, sem barulho, sem gritaria.',
@@ -699,7 +699,7 @@ export const TRAINERS = {
   pr_ingrid: {
     name: 'Observadora Íngrid',
     look: 'ranger',
-    team: [['plumim', 12], ['ventarola', 14]],
+    team: [['plumim', 11], ['ventarola', 14]],
     prize: 330,
     intro: [
       'Shhh! Tinha um bando de Plumins passando… e foram embora. Por sua causa!',
@@ -711,7 +711,7 @@ export const TRAINERS = {
   pr_lu: {
     name: 'Nadadora Lu',
     look: 'girl',
-    team: [['barbatim', 12], ['medusim', 12], ['coralim', 13]],
+    team: [['barbatim', 11], ['medusim', 11], ['coralim', 12]],
     prize: 320,
     intro: [
       'Acabei de nadar até a boia e voltar! Tô cheia de energia! E de água no ouvido!',
@@ -723,7 +723,7 @@ export const TRAINERS = {
   pr_zeca: {
     name: 'Pescador Zeca',
     look: 'fisher',
-    team: [['barbatim', 11], ['barbatim', 12], ['barbatim', 13]],
+    team: [['barbatim', 10], ['barbatim', 11], ['barbatim', 12]],
     prize: 300,
     intro: [
       'Quarenta anos de pescaria e sabe o que eu pesco? Barbatim. Só Barbatim. Sempre Barbatim.',
@@ -735,7 +735,7 @@ export const TRAINERS = {
   pr_beto: {
     name: 'Surfista Beto',
     look: 'boy',
-    team: [['nimbim', 13], ['enguim', 14]],
+    team: [['nimbim', 12], ['enguim', 13]],
     prize: 340,
     intro: [
       'Firmeza? Olha essa onda! …Ah, não tem onda. Mas a vibe é de onda, saca?',
@@ -747,7 +747,7 @@ export const TRAINERS = {
   ta_duda: {
     name: 'Aprendiz Duda',
     look: 'fisher',
-    team: [['barbatim', 17], ['pantanito', 18]],
+    team: [['barbatim', 16], ['pantanito', 17]],
     prize: 410,
     intro: [
       'A Guardiã Marina diz que todo marinheiro começa como grumete. Eu sou grumete há dois anos!',
@@ -759,7 +759,7 @@ export const TRAINERS = {
   ta_ondina: {
     name: 'Aprendiz Ondina',
     look: 'girl',
-    team: [['medusim', 18], ['friozim', 18]],
+    team: [['medusim', 17], ['friozim', 17]],
     prize: 430,
     intro: [
       'Sabe por que me chamo Ondina? Meus pais se conheceram numa onda. Os dois caíram da prancha juntos!',
@@ -771,7 +771,7 @@ export const TRAINERS = {
   ta_caramujo: {
     name: 'Aprendiz Caramujo',
     look: 'boy',
-    team: [['coralim', 17], ['cascarim', 18]],
+    team: [['coralim', 16], ['cascarim', 17]],
     prize: 430,
     intro: ['Oi… eu… sou… o… Caramujo… Calma… já… vou… começar…', '…', 'PRONTO! Agora eu acelero. Só na batalha, tá?'],
     lose: 'Que… pena…',
@@ -780,7 +780,7 @@ export const TRAINERS = {
   cv_gil: {
     name: 'Minerador Gil',
     look: 'miner',
-    team: [['pedrisco', 15], ['cavuquim', 16], ['escarabim', 16]],
+    team: [['pedrisco', 14], ['cavuquim', 15], ['escarabim', 15]],
     prize: 380,
     intro: [
       'Cuidado com a cabeça! Ops, tarde demais. Aqui o teto é baixo e as feras são duras na queda.',
@@ -792,7 +792,7 @@ export const TRAINERS = {
   cv_nara: {
     name: 'Alpinista Nara',
     look: 'hiker',
-    team: [['pedrisco', 16], ['morceguim', 17]],
+    team: [['pedrisco', 15], ['morceguim', 16]],
     prize: 400,
     intro: [
       'Sabia que essa caverna tem eco? Eco! Eco! …Ninguém respondeu. Que falta de educação.',
@@ -804,7 +804,7 @@ export const TRAINERS = {
   pc_katia: {
     name: 'Esquiadora Kátia',
     look: 'girl',
-    team: [['floquim', 19], ['friozim', 20]],
+    team: [['floquim', 18], ['friozim', 19]],
     prize: 480,
     intro: ['Sai da frente! Sai da frente! Eu não sei frear!', '…Pronto, parei. Já que paramos, vamos lutar!'],
     lose: 'Escorreguei na batalha também.',
@@ -813,7 +813,7 @@ export const TRAINERS = {
   pc_taiga: {
     name: 'Monge Taiga',
     look: 'mystic',
-    team: [['nevim', 20], ['zefirim', 21]],
+    team: [['nevim', 19], ['zefirim', 20]],
     prize: 500,
     intro: [
       'Há sete anos medito neste pico. Aprendi a ignorar o frio, a fome e o vento.',
@@ -825,7 +825,7 @@ export const TRAINERS = {
   pc_bras: {
     name: 'Alpinista Brás',
     look: 'hiker',
-    team: [['chifrim', 19], ['cavucao', 20], ['rochedo', 21]],
+    team: [['chifrim', 18], ['cavucao', 20], ['rochedo', 20]],
     prize: 500,
     intro: [
       'Três tentativas de chegar ao topo! Na primeira nevou. Na segunda ventou. Na terceira esqueci o lanche.',
@@ -837,7 +837,7 @@ export const TRAINERS = {
   pc_lili: {
     name: 'Escoteira Lili',
     look: 'kid',
-    team: [['plumim', 20], ['floquim', 20]],
+    team: [['plumim', 19], ['floquim', 19]],
     prize: 480,
     intro: [
       'Escoteira Lili, sempre alerta! Tô vendendo biscoito pra juntar dinheiro pro acampamento!',
@@ -849,7 +849,7 @@ export const TRAINERS = {
   tg_inverno: {
     name: 'Aprendiz Inverno',
     look: 'boy',
-    team: [['nevim', 23], ['geadal', 24]],
+    team: [['nevim', 22], ['geadal', 23]],
     prize: 580,
     intro: [
       'O mestre Hélio manda a gente falar rimando. Lá vai: “Vou te vencer… hum… com muito… prazer!”',
@@ -861,7 +861,7 @@ export const TRAINERS = {
   tg_garoa: {
     name: 'Aprendiz Garoa',
     look: 'girl',
-    team: [['friozim', 23], ['nimbalo', 24]],
+    team: [['friozim', 22], ['nimbalo', 23]],
     prize: 580,
     intro: [
       'Eu sou Garoa, a mais fria da escola! Quer dizer, do templo! Templo rima com… exemplo? Ah, esquece.',
@@ -873,7 +873,7 @@ export const TRAINERS = {
   tg_floquio: {
     name: 'Aprendiz Flóquio',
     look: 'kid',
-    team: [['floquim', 22], ['floquim', 22], ['geadal', 24]],
+    team: [['floquim', 21], ['floquim', 21], ['geadal', 23]],
     prize: 580,
     intro: [
       'Meu nome é Flóquio e eu AMO Floquim! Tenho três! Quer dizer, dois e um Geadal. O Geadal era um Floquim!',
@@ -887,7 +887,7 @@ export const TRAINERS = {
   ds_kaio: {
     name: 'Andarilho Kaio',
     look: 'hiker',
-    team: [['cactim', 26], ['cavucao', 27], ['taurock', 28]],
+    team: [['cactim', 25], ['cavucao', 26], ['taurock', 28]],
     prize: 670,
     intro: [
       'Faz três dias que eu ando no deserto. Ou três semanas. A areia é toda igual.',
@@ -899,7 +899,7 @@ export const TRAINERS = {
   ds_samira: {
     name: 'Caçadora de Relíquias Samira',
     look: 'ranger',
-    team: [['escarabronze', 27], ['cofrim', 27], ['cristalim', 28]],
+    team: [['escarabronze', 26], ['cofrim', 26], ['cristalim', 27]],
     prize: 670,
     intro: [
       'Alto! Esta duna é minha! Achei aqui um vaso de dois mil anos. Tá, era uma moringa de plástico. Mas era velha!',
@@ -911,7 +911,7 @@ export const TRAINERS = {
   tr_areia: {
     name: 'Aprendiz Areia',
     look: 'girl',
-    team: [['cavucao', 29], ['cactim', 29]],
+    team: [['cavucao', 28], ['cactim', 28]],
     prize: 700,
     intro: [
       'A Guardiã Duna diz: “Seja como a areia: está em todo lugar e ninguém consegue tirar do sapato”.',
@@ -923,7 +923,7 @@ export const TRAINERS = {
   tr_seixo: {
     name: 'Aprendiz Seixo',
     look: 'boy',
-    team: [['rochedo', 30], ['cascudao', 30]],
+    team: [['rochedo', 29], ['cascudao', 29]],
     prize: 720,
     intro: [
       'Eu sou o Seixo. Pequeno, liso e redondo. Por fora. Por dentro, sou uma montanha!',
@@ -935,7 +935,7 @@ export const TRAINERS = {
   tr_jaspe: {
     name: 'Aprendiz Jaspe',
     look: 'kid',
-    team: [['espinhal', 30], ['cristalim', 31]],
+    team: [['espinhal', 29], ['cristalim', 30]],
     prize: 740,
     intro: [
       'Jaspe, pedra preciosa! Eu brilho, eu reluzo, eu… acabei de lustrar minhas feras. Não encosta!',
@@ -947,7 +947,7 @@ export const TRAINERS = {
   pt_joana: {
     name: 'Herbalista Joana',
     look: 'mystic',
-    team: [['fungalor', 31], ['floralia', 32]],
+    team: [['fungalor', 30], ['floralia', 31]],
     prize: 770,
     intro: [
       'Hmm, que cara de cansaço. Quer um chá de cogumelo do pântano? É ótimo pra… opa, esse é o venenoso.',
@@ -959,7 +959,7 @@ export const TRAINERS = {
   pt_lodo: {
     name: 'Pescador Lodo',
     look: 'fisher',
-    team: [['lodossapo', 31], ['medusalto', 32], ['serpemar', 33]],
+    team: [['lodossapo', 30], ['medusalto', 31], ['serpemar', 32]],
     prize: 790,
     intro: [
       'Meu nome é Lodo. Pesco no pântano. Sim, meus pais já sabiam onde eu ia morar.',
@@ -971,7 +971,7 @@ export const TRAINERS = {
   pt_vitor: {
     name: 'Caçador de Fantasmas Vítor',
     look: 'boy',
-    team: [['penumbra', 32], ['elmim', 33]],
+    team: [['penumbra', 31], ['elmim', 32]],
     prize: 790,
     intro: [
       'Silêncio! Meu detector de fantasmas tá apitando! Bip… bip… BIIIP! …Ah, é você.',
@@ -983,7 +983,7 @@ export const TRAINERS = {
   ts_corvo: {
     name: 'Aprendiz Corvo',
     look: 'mystic',
-    team: [['noctivago', 34], ['penumbra', 35]],
+    team: [['noctivago', 33], ['penumbra', 34]],
     prize: 840,
     intro: [
       'Crá. Crá. Quer dizer… olá. Passo tanto tempo com as feras noturnas que peguei o sotaque.',
@@ -995,7 +995,7 @@ export const TRAINERS = {
   ts_lua: {
     name: 'Aprendiz Lua',
     look: 'girl',
-    team: [['nevasma', 35], ['toxoptera', 35]],
+    team: [['nevasma', 34], ['toxoptera', 34]],
     prize: 840,
     intro: [
       'Eu só luto à noite. Aqui no templo é sempre noite, então eu luto sempre. Lógico, né?',
@@ -1007,7 +1007,7 @@ export const TRAINERS = {
   ts_vela: {
     name: 'Aprendiz Vela',
     look: 'boy',
-    team: [['elmim', 35], ['raposombra', 36]],
+    team: [['elmim', 34], ['raposombra', 35]],
     prize: 860,
     intro: [
       'Eu cuido das velas do templo. São 412! Quando termino de acender a última, a primeira já apagou!',
@@ -1019,7 +1019,7 @@ export const TRAINERS = {
   tf_brasa: {
     name: 'Aprendiz Brasa',
     look: 'girl',
-    team: [['fornalha', 41], ['salamandro', 41]],
+    team: [['fornalha', 40], ['salamandro', 40]],
     prize: 990,
     intro: [
       'EU SOU A APRENDIZ BRASA! A GUARDIÃ ÍGNEA ME ENSINOU A FALAR ALTO! TÁ OUVINDO?!',
@@ -1031,7 +1031,7 @@ export const TRAINERS = {
   tf_faisca: {
     name: 'Aprendiz Faísca',
     look: 'boy',
-    team: [['pirilume', 41], ['volturia', 42]],
+    team: [['pirilume', 40], ['volturia', 41]],
     prize: 1010,
     intro: [
       'Faísca! Esse é o meu nome! Quando me inscrevi, achei que este era um templo de feras elétricas.',
@@ -1043,7 +1043,7 @@ export const TRAINERS = {
   tf_carvao: {
     name: 'Aprendiz Carvão',
     look: 'miner',
-    team: [['fornalha', 42], ['raposombra', 42]],
+    team: [['fornalha', 41], ['raposombra', 41]],
     prize: 1010,
     intro: [
       'Cof, cof! Desculpa, é a fuligem. Trabalho na fornalha do templo desde criança.',
@@ -1055,7 +1055,7 @@ export const TRAINERS = {
   er_ana: {
     name: 'Veterana Ana',
     look: 'woman',
-    team: [['noctivago', 43], ['terremor', 44]],
+    team: [['noctivago', 42], ['terremor', 43]],
     prize: 1080,
     intro: [
       'Quem vem lá? Ah, mais alguém com seis selos. Seja bem-vinda à Estrada Real… ou bem-vindo. Tá escuro, não vi direito.',
@@ -1067,7 +1067,7 @@ export const TRAINERS = {
   er_leo: {
     name: 'Cavaleiro Léo',
     look: 'noble',
-    team: [['monolito', 44], ['titanox', 45]],
+    team: [['monolito', 43], ['titanox', 44]],
     prize: 1080,
     intro: [
       'Alto! Sou Léo, cavaleiro andante! Na verdade, “cavaleiro tropeçante”: eu tropeço muito aqui no escuro.',
@@ -1079,7 +1079,7 @@ export const TRAINERS = {
   er_mia: {
     name: 'Exploradora Mia',
     look: 'ranger',
-    team: [['prismor', 44], ['aurelux', 45]],
+    team: [['prismor', 43], ['aurelux', 44]],
     prize: 1080,
     intro: [
       'Minhas feras de luz iluminam a caverna! Por isso sou a pessoa mais popular da Estrada Real.',
@@ -1091,7 +1091,7 @@ export const TRAINERS = {
   er_davi: {
     name: 'Escoteiro-chefe Davi',
     look: 'kid',
-    team: [['cumulor', 44], ['trovejante', 45]],
+    team: [['cumulor', 43], ['trovejante', 44]],
     prize: 1080,
     intro: [
       'Lembra de mim? Escoteiro Davi, do Bosque Sussurrante! Agora sou Escoteiro-chefe! Distintivo de verdade!',
@@ -1108,4 +1108,9 @@ export function trainerPrize(t) {
   if (t.prize) return t.prize;
   const top = Math.max(...t.team.map(([, l]) => l));
   return top * 25;
+}
+
+// Chefes (rivais, Guardiões, comandantes do Eclipse e Mestres) escolhem o golpe certo com mais frequência.
+for (const [id, t] of Object.entries(TRAINERS)) {
+  if (/^(lia|g_|m_)/.test(id) || ['mo_sargento', 'rasgo1', 'rasgo2', 'cinza', 'nyx'].includes(id)) t.boss = true;
 }

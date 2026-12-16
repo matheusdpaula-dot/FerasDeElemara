@@ -3,6 +3,9 @@
 import { MAPS } from '../world/maps.js';
 import { LEGEND } from '../art/tiles.js';
 import { QUESTS } from './quests.js';
+import { TRAINERS } from '../world/trainers.js';
+import { SPECIES } from './species.js';
+import { ELEMENTS, ELEMENT_IDS, effectiveness } from './elements.js';
 
 const has = (st, item) => (st.bag && st.bag[item] > 0) || false;
 const f = (st, id) => !!(st.flags && st.flags[id]);
@@ -58,6 +61,32 @@ const S = {
 };
 export const GUIDE_STEPS = S;
 
+/** Chefe que espera em cada passo (para a dica de elemento no menu). */
+const BOSS_OF = { moinho_livre: 'mo_sargento', selo_vento: 'g_brisa', lia2: 'lia2', engrenagem: 'rasgo1', selo_mare: 'g_marina', lia3: 'lia3', selo_geada: 'g_helio', ruinas: 'cinza', selo_duna: 'g_duna', lia4: 'lia4', selo_nevoa: 'g_morvan', rasgo2: 'rasgo2', nyx: 'nyx', selo_brasa: 'g_ignea', torre1: 'm_celeste', torre2: 'm_ferro', torre3: 'm_umbra', torre4: 'm_aurelio', topo: 'lia_final' };
+for (const [k, t] of Object.entries(BOSS_OF)) if (S[k]) S[k].boss = t;
+
+const elName = (e) => (ELEMENTS[e] ? ELEMENTS[e].name : e);
+const list = (a) => (a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} e ${a[a.length - 1]}`);
+
+/** Dica de batalha calculada do time do chefe: elementos dele, o que funciona e o nível mais alto. */
+export function bossTip(trainerId, liaStarter) {
+  const t = TRAINERS[trainerId];
+  if (!t) return '';
+  const types = t.team.map(([sp]) => {
+    const id = sp === '@lia' ? liaStarter || 'gotinho' : sp;
+    return (SPECIES[id] && SPECIES[id].types) || [];
+  });
+  const count = {};
+  for (const ts of types) for (const e of ts) count[e] = (count[e] || 0) + 1;
+  const main = Object.entries(count).sort((a, b) => b[1] - a[1]).filter(([, n], i) => i === 0 || n >= 2).map(([e]) => elName(e)).slice(0, 3);
+  // elementos que acertam bem a maior parte do time (média do multiplicador)
+  const good = ELEMENT_IDS.map((e) => [e, types.reduce((a, ts) => a + effectiveness(e, ts), 0) / types.length]).filter(([, v]) => v >= 1.3).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([e]) => elName(e));
+  const top = Math.max(...t.team.map(([, l]) => l));
+  let tip = `Feras de ${list(main)}, até o nível ${top}.`;
+  if (good.length) tip += ` Golpes do tipo ${list(good)} funcionam bem.`;
+  return tip;
+}
+
 /** A jornada principal, em ordem. */
 const MAIN = ['lab', 'inicial', 'lia1', 'carta', 'moinho_porta', 'moinho_livre', 'selo_vento', 'lia2', 'armazem_porta', 'engrenagem', 'farol', 'selo_mare', 'lia3', 'selo_geada', 'ruinas', 'duna_volta', 'selo_duna', 'lia4', 'selo_nevoa', 'forja_porta', 'rasgo2', 'nyx', 'selo_brasa', 'passe', 'lanterna', 'torre1', 'torre2', 'torre3', 'torre4', 'topo'];
 
@@ -106,7 +135,7 @@ export function mainSteps(st) {
   const out = [];
   let i = MAIN.findIndex((k) => !S[k].done(st));
   if (i < 0) i = MAIN.length;
-  const from = Math.max(0, i - 2);
+  const from = Math.max(0, i);
   for (let j = from; j < Math.min(MAIN.length, i + 2); j++) out.push({ key: MAIN[j], ...S[MAIN[j]] });
   return { steps: out, index: i, total: MAIN.length };
 }

@@ -4,11 +4,11 @@
 import { POOLS } from './moves.js';
 
 const LINES = [
-  { n: ['Fagulim', 'Fogaréu', 'Pirolobo'], t: ['fogo'], plan: 'quad', pal: ['#f97316', '#c2410c', '#fde68a'], f: ['ears', 'tail', 'flame'], evo: [16, 36], role: 'atk', starter: true,
+  { n: ['Fagulim', 'Fogaréu', 'Pirolobo'], t: ['fogo'], plan: 'quad', pal: ['#f97316', '#c2410c', '#fde68a'], f: ['ears', 'tail', 'flame'], evo: [16, 36], role: 'atk', starter: true, tier: 1.08,
     d: ['Filhote de lobo cuja cauda solta faíscas quando ele fica feliz.', 'Corre pelas rotas deixando um rastro morno de brasas.', 'Dizem que seu uivo acende fogueiras a quilômetros de distância.'] },
-  { n: ['Gotinho', 'Marulho', 'Abissauro'], t: ['agua'], plan: 'biped', pal: ['#38bdf8', '#0369a1', '#e0f2fe'], f: ['fins', 'tail'], evo: [16, 36], role: 'esp', starter: true,
+  { n: ['Gotinho', 'Marulho', 'Abissauro'], t: ['agua'], plan: 'biped', pal: ['#38bdf8', '#0369a1', '#e0f2fe'], f: ['fins', 'tail'], evo: [16, 36], role: 'esp', starter: true, tier: 1.08,
     d: ['Nasce nas fontes e adora espirrar água em quem passa.', 'Suas barbatanas cortam a correnteza como remos.', 'Senhor das profundezas, ergue ondas com um golpe da cauda.'] },
-  { n: ['Brotim', 'Ramagem', 'Florestor'], t: ['planta'], plan: 'plant', pal: ['#4ade80', '#15803d', '#fef08a'], f: ['leaf', 'petals'], evo: [16, 36], role: 'tank', starter: true,
+  { n: ['Brotim', 'Ramagem', 'Florestor'], t: ['planta'], plan: 'plant', pal: ['#4ade80', '#15803d', '#fef08a'], f: ['leaf', 'petals'], evo: [16, 36], role: 'tank', starter: true, tier: 1.08,
     d: ['Carrega um broto na cabeça que sempre vira para o sol.', 'As folhas de suas costas guardam orvalho para os dias secos.', 'Por onde passa, as árvores crescem um pouco mais.'] },
   { n: ['Pipilo', 'Ventarola', 'Tempestral'], t: ['comum', 'vento'], plan: 'bird', pal: ['#d6a26b', '#8b5e34', '#fff7ed'], f: ['crest'], evo: [14, 32], role: 'vel', tier: 0.92,
     d: ['Pássaro pequeno e curioso que canta ao amanhecer.', 'Voa em bandos e aproveita cada brisa para planar.', 'Bate as asas e levanta ventanias capazes de virar barcos.'] },
@@ -106,9 +106,10 @@ const LINES = [
 
 const ROLE = {
   bal: [1, 1, 1, 1, 1],
-  atk: [1, 1.4, 1, 0.7, 1.1],
-  esp: [0.95, 0.7, 0.9, 1.45, 1.1],
-  tank: [1.2, 0.95, 1.45, 0.8, 0.6],
+  // Especial vale para atacar e para se defender de golpes especiais; por isso quem é 'esp' não ganha tanto nele
+  atk: [1.05, 1.4, 1, 0.9, 1.05],
+  esp: [1, 0.75, 1, 1.22, 1.03],
+  tank: [1.2, 0.95, 1.35, 0.95, 0.6],
   vel: [0.85, 1.1, 0.8, 1.0, 1.45],
   leg: [1.05, 1.05, 1, 1.05, 1],
 };

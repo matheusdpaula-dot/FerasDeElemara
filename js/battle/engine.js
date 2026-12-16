@@ -81,7 +81,7 @@ export class Battle {
     const e = this.emon;
     const usable = this.usableMoves(e);
     if (!usable.length) return -1;
-    if (this.kind === 'wild' || this.rng() < 0.2) return usable[Math.floor(this.rng() * usable.length)].i;
+    if (this.kind === 'wild' || this.rng() < (this.trainer && this.trainer.boss ? 0.2 : 0.35)) return usable[Math.floor(this.rng() * usable.length)].i;
     const p = this.pmon;
     const es = calcStats(e);
     const ps = calcStats(p);
@@ -402,8 +402,10 @@ export class Battle {
     const sp = SPECIES[enemyMon.species];
     const base = ((sp.xp * enemyMon.level) / 5) * (this.kind === 'trainer' ? 1.5 : 1);
     const each = Math.max(1, Math.floor(base / alive.length));
-    const shared = this.xpShare ? this.party.filter((m) => m.hp > 0 && !alive.includes(m)) : [];
-    const gains = [...alive.map((m) => [m, each]), ...shared.map((m) => [m, Math.max(1, Math.floor(base / 2))])];
+    // o time todo aprende vendo: quem não lutou ganha 35% (60% com a Pena Partilha)
+    const shared = this.party.filter((m) => m.hp > 0 && !alive.includes(m));
+    const part = this.xpShare ? 0.6 : 0.35;
+    const gains = [...alive.map((m) => [m, each]), ...shared.map((m) => [m, Math.max(1, Math.floor(base * part))])];
     for (const [m, amount] of gains) {
       const res = gainXp(m, amount);
       ev.push({ t: 'xp', uid: m.uid, gained: amount, level: m.level, xp: m.xp });

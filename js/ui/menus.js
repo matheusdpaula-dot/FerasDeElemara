@@ -5,7 +5,7 @@ import { MOVES } from '../data/moves.js';
 import { ITEMS, SHOP_STOCK } from '../data/items.js';
 import { ELEMENTS } from '../data/elements.js';
 import { QUESTS } from '../data/quests.js';
-import { questSteps, mainSteps, mainObjective, currentObjective } from '../data/guide.js';
+import { questSteps, mainSteps, mainObjective, currentObjective, bossTip } from '../data/guide.js';
 import { calcStats, maxHp, monName, healMon, xpForLevel, STATUS_SHORT, STATUS_NAMES, MAX_LEVEL } from '../battle/mon.js';
 import { creatureSVG } from '../art/creatures.js';
 import { characterSheet, frameRect } from '../art/sprites.js';
@@ -794,7 +794,8 @@ export function openQuests(game) {
           cls = 'cur';
           mark = '▶';
         } else if (!done && !showAll) return '';
-        return `<li class="${cls}"><span class="m-gmark">${mark}</span><span>${esc(s.text)}</span></li>`;
+        const tip = cls === 'cur' && s.boss ? `<small class="m-gtip">💡 ${esc(bossTip(s.boss, st.vars && st.vars.lia_inicial))}</small>` : '';
+        return `<li class="${cls}"><span class="m-gmark">${mark}</span><span>${esc(s.text)}${tip}</span></li>`;
       })
       .join('');
     return `<ol class="m-guide">${li}</ol>`;
@@ -830,7 +831,7 @@ export function openQuests(game) {
         if (!obj) return `<div class="m-desc m-qdesc"><div><b>Jornada principal</b><p>Você venceu a Torre e encontrou as quatro lendas. Elemara é sua! Continue completando o Bestiário.</p></div></div>`;
         const ms = mainSteps(st);
         const body = ms.index >= ms.total ? stepList([obj]) : stepList(ms.steps);
-        return `<div class="m-desc m-qdesc"><div><b>Jornada principal</b> <small>· ${Math.min(ms.index, ms.total)}/${ms.total} etapas</small><p class="m-gnow">Agora: ${esc(obj.where)}</p>${body}</div></div>`;
+        return `<div class="m-desc m-qdesc"><div><b>Jornada principal <span class="m-getapas">· ${Math.min(ms.index, ms.total)}/${ms.total} etapas</span></b><p class="m-gnow">Agora: ${esc(obj.where)}</p>${body}</div></div>`;
       }
       const q = QUESTS[id] || { title: id, desc: '', done: '' };
       const done = qs[id] === 'feita';

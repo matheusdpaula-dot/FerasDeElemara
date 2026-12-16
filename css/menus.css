@@ -492,7 +492,7 @@
 .m-qrow .m-qmark.m-qstar { background: #fb923c; color: #fff; }
 .m-qmain .lbl { font-weight: 900; }
 .m-qst.m-qtrack { background: #fed7aa; color: #9a3412; }
-.m-quests .m-qdesc { max-height: 48cqw; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.m-quests .m-qdesc { max-height: 31cqw; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .m-gtitle { margin: 1.4cqw 0 0.4cqw; font-weight: 900; font-size: 3cqw; color: #5b4b6e; }
 .m-gnow { margin: 0.6cqw 0; font-weight: 800; color: #9a3412; }
 .m-guide { list-style: none; margin: 0.6cqw 0 0; padding: 0; display: grid; gap: 0.9cqw; }
@@ -502,3 +502,5 @@
 .m-guide .m-gmark { flex: none; width: 3.6cqw; text-align: center; font-weight: 900; }
 .m-guide li.ok .m-gmark { color: #22c55e; }
 .m-guide li.cur .m-gmark { color: #ea580c; }
+.m-guide .m-gtip { display: block; margin-top: 0.5cqw; font-weight: 700; color: #0e7490; font-size: 2.8cqw; }
+.m-getapas { font-weight: 700; color: #7a6f86; font-size: 0.85em; }

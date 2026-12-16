@@ -307,7 +307,7 @@ export const REGION1 = [
         ['polenim', 5, 7, 12],
         ['vagalumim', 5, 7, 12],
         ['sementim', 5, 7, 10],
-        ['faiscol', 5, 7, 5],
+        ['faiscol', 5, 7, 10],
         ['brumim', 6, 8, 5],
         ['lumim', 6, 7, 3],
       ],
