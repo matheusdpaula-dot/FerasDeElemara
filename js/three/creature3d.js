@@ -19,174 +19,298 @@ function stick(B, a, b, rad, color, bucket = 'std') {
   B.add(GEO.sphereLo, color, { p: b, s: rad }, bucket);
 }
 
-/** Olho: esclera, íris na cor do elemento, pupila e brilhos. dir = para onde o olho aponta (vetor). */
-function eye(B, p, r, iris, dir, fierce) {
-  const d = new THREE.Vector3(...dir).normalize();
-  const at = (k) => [p[0] + d.x * r * k, p[1] + d.y * r * k, p[2] + d.z * r * k];
-  const yaw = Math.atan2(-d.z, d.x);
-  B.add(GEO.sphere, '#ffffff', { p, r: [0, yaw, 0], s: [r * 0.55, r * 1.05, r * 0.85] }, 'gloss');
-  B.add(GEO.sphere, iris, { p: at(0.42), r: [0, yaw, 0], s: [r * 0.22, r * 0.72, r * 0.6] }, 'gloss');
-  B.add(GEO.sphere, OUT, { p: at(0.55), r: [0, yaw, 0], s: [r * 0.14, r * 0.46, r * 0.38] }, 'gloss');
-  const up = [p[0] + d.x * r * 0.62, p[1] + r * 0.38, p[2] + d.z * r * 0.62 - d.x * r * 0.18];
-  B.add(GEO.sphereLo, '#ffffff', { p: up, s: r * 0.17 }, 'glow');
-  B.add(GEO.sphereLo, '#ffffff', { p: [p[0] + d.x * r * 0.62, p[1] - r * 0.28, p[2] + d.z * r * 0.62 + d.x * r * 0.15], s: r * 0.08 }, 'glow');
-  if (fierce) {
-    // sobrancelha brava
-    const side = Math.sign(p[2]) || 1;
-    B.add(GEO.box, OUT, { p: [p[0] + d.x * r * 0.4, p[1] + r * 1.05, p[2]], r: [side * -0.45, yaw, 0], s: [r * 0.3, r * 0.22, r * 1.2] });
+/** Peça orgânica: um tubo que segue pontos e muda de grossura (radii, do começo ao fim), com pontas arredondadas.
+ * m (opcional) = transformação aplicada depois (posição/escala). Serve para tronco, pescoço, patas, cauda… */
+function organic(B, pts, radii, color, { seg = 24, rad = 14, m = null, bucket = 'std', caps = true } = {}) {
+  const vs = pts.map((q) => new THREE.Vector3(...q));
+  const curve = new THREE.CatmullRomCurve3(vs, false, 'centripetal');
+  const tube = new THREE.TubeGeometry(curve, seg, 1, rad, false);
+  const p = tube.attributes.position;
+  const v = new THREE.Vector3();
+  const at = (t) => {
+    const f = t * (radii.length - 1);
+    const i = Math.min(radii.length - 2, Math.floor(f));
+    const k = f - i;
+    const e = k * k * (3 - 2 * k);
+    return radii[i] + (radii[i + 1] - radii[i]) * e;
+  };
+  for (let i = 0; i < p.count; i++) {
+    const ring = Math.floor(i / (rad + 1));
+    const t = ring / seg;
+    const c = curve.getPoint(t);
+    v.fromBufferAttribute(p, i).sub(c).multiplyScalar(at(t)).add(c);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  tube.computeVertexNormals();
+  const M = m ? mat(m) : null;
+  B.add(tube, color, M || {}, bucket);
+  if (caps) {
+    for (const [q, r] of [[vs[0], radii[0]], [vs[vs.length - 1], radii[radii.length - 1]]]) {
+      const cap = new THREE.Matrix4().compose(q, new THREE.Quaternion(), new THREE.Vector3(r, r, r));
+      if (M) cap.premultiply(M);
+      B.add(GEO.sphere, color, cap, bucket);
+    }
   }
 }
 
-function face(B, a, g, seed, legendary, iris) {
+/** Pedra irregular (icosaedro amassado), sempre igual para a mesma semente. */
+function rock(seed) {
+  const g = new THREE.IcosahedronGeometry(1, 2);
+  const p = g.attributes.position;
+  const v = new THREE.Vector3();
+  const seen = new Map();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const key = `${v.x.toFixed(3)}|${v.y.toFixed(3)}|${v.z.toFixed(3)}`;
+    if (!seen.has(key)) {
+      const n = Math.sin(v.x * 3.1 + seed * 7) * Math.cos(v.y * 2.7 + seed * 3) + Math.sin(v.z * 3.7 + seed * 11) * 0.6;
+      seen.set(key, 0.86 + n * 0.09 + (Math.abs(v.y) > 0.8 ? -0.12 : 0));
+    }
+    v.multiplyScalar(seen.get(key));
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Olho realista: globo escuro, íris colorida com anel, pupila, córnea brilhante e pálpebra na cor da pele. */
+function eye(B, p, r, iris, dir, fierce, lid, slit) {
+  const d = new THREE.Vector3(...dir).normalize();
+  const at = (k) => [p[0] + d.x * r * k, p[1] + d.y * r * k, p[2] + d.z * r * k];
+  const yaw = Math.atan2(-d.z, d.x);
+  B.add(GEO.sphere, mix(iris, '#f1ece2', 0.55), { p, r: [0, yaw, 0], s: [r, r, r] }, 'gloss');
+  B.add(GEO.sphere, mix(iris, OUT, 0.45), { p: at(0.6), r: [0, yaw, 0], s: [r * 0.42, r * 0.84, r * 0.84] }, 'gloss');
+  B.add(GEO.sphere, mix(iris, '#ffffff', 0.12), { p: at(0.68), r: [0, yaw, 0], s: [r * 0.36, r * 0.74, r * 0.74] }, 'gloss');
+  B.add(GEO.sphere, '#0b0a12', { p: at(0.82), r: [0, yaw, 0], s: slit ? [r * 0.2, r * 0.56, r * 0.13] : [r * 0.2, r * 0.34, r * 0.34] }, 'gloss');
+  
+  B.add(GEO.sphereLo, '#ffffff', { p: [p[0] + d.x * r * 0.92, p[1] + r * 0.34, p[2] + d.z * r * 0.92 - d.x * r * 0.12], s: r * 0.12 }, 'glow');
+  // pálpebra de cima (mais fechada e inclinada nas feras bravas) e de baixo
+  if (lid === false) {
+    // corpo sem pálpebra (gosmas, espíritos): só uma sobrancelha fina nas bravas
+    if (fierce) B.add(GEO.sphere, OUT, { p: [p[0] + d.x * r * 0.5, p[1] + r * 0.95, p[2] + d.z * r * 0.5], r: [Math.sign(p[2] || 1) * 0.35, yaw, 0.25], s: [r * 0.22, r * 0.16, r * 0.9] });
+    return;
+  }
+  const up = fierce ? 0.62 : 0.8;
+  B.add(GEO.sphere, lid, { p: [p[0] - d.x * r * 0.05, p[1] + r * up, p[2] - d.z * r * 0.05], r: [0, yaw, fierce ? 0.25 : 0.08], s: [r * 1.1, r * 0.42, r * 1.12] });
+  B.add(GEO.sphere, lid, { p: [p[0] - d.x * r * 0.05, p[1] - r * 0.88, p[2] - d.z * r * 0.05], r: [0, yaw, 0], s: [r * 1.04, r * 0.3, r * 1.06] });
+}
+
+function face(B, a, g, seed, legendary, iris, c) {
   const h = a.head;
   const r = h.r;
   const fierce = legendary || g >= 0.85;
-  const er = r * (0.3 - 0.07 * g);
-  const fx = h.p[0] + r * 0.78;
-  const fy = h.p[1] + r * 0.12;
-  const spread = r * 0.42;
-  eye(B, [fx, fy, spread], er, iris, [0.85, 0, 0.5], fierce);
-  eye(B, [fx, fy, -spread], er, iris, [0.85, 0, -0.5], fierce);
-  if (a.mouth !== false) {
-    const m = a.mouth || [h.p[0] + r * 0.93, h.p[1] - r * 0.35, 0];
-    if (fierce && seed > 0.5) {
-      B.add(GEO.sphere, '#7f1d1d', { p: m, s: [r * 0.08, r * 0.12, r * 0.24] });
-      B.add(GEO.cone, '#ffffff', { p: [m[0] + r * 0.02, m[1] + r * 0.06, r * 0.12], r: [Math.PI, 0, 0], s: [r * 0.05, r * 0.12, r * 0.05] });
-      B.add(GEO.cone, '#ffffff', { p: [m[0] + r * 0.02, m[1] + r * 0.06, -r * 0.12], r: [Math.PI, 0, 0], s: [r * 0.05, r * 0.12, r * 0.05] });
-    } else {
-      B.add(GEO.torus, OUT, { p: m, r: [0, Math.PI / 2, Math.PI], s: [r * 0.16, r * 0.12, r * 0.4] });
+  const lid = a.lid !== undefined ? a.lid : a.eyes ? c.main : false;
+  if (a.eyes) {
+    for (const z of [1, -1]) eye(B, [a.eyes.p[0], a.eyes.p[1], z * a.eyes.p[2]], a.eyes.r, iris, [a.eyes.dir[0], a.eyes.dir[1], z * a.eyes.dir[2]], fierce, lid, a.eyes.slit);
+  } else {
+    // feras sem cabeça separada (gosmas, espíritos, plantas): olhos na frente do corpo
+    // olhos encaixados na superfície do corpo (meio afundados), olhando para a frente
+    const er = r * (0.2 - 0.04 * g);
+    for (const z of [1, -1]) {
+      const n = new THREE.Vector3(0.82, 0.16, z * 0.46).normalize();
+      const q = [h.p[0] + n.x * (r - er * 0.6), h.p[1] + n.y * (r - er * 0.6), n.z * (r - er * 0.6)];
+      eye(B, q, er, iris, [n.x, n.y * 0.5, n.z], fierce, lid);
     }
   }
-  if (g < 0.5) {
-    B.add(GEO.sphereLo, '#fb7185', { p: [fx - r * 0.12, fy - r * 0.38, r * 0.66], s: [r * 0.08, r * 0.09, r * 0.14] });
-    B.add(GEO.sphereLo, '#fb7185', { p: [fx - r * 0.12, fy - r * 0.38, -r * 0.66], s: [r * 0.08, r * 0.09, r * 0.14] });
+  if (a.mouth === false) return;
+  if (a.jaw) {
+    // boca: linha escura ao longo do focinho e, nas bravas, presas
+    const [x0, y0, x1, y1, w] = a.jaw;
+    for (const z of [1, -1]) organic(B, [[x0, y0, z * w], [(x0 + x1) / 2, (y0 + y1) / 2 - 0.004, z * w * 0.8], [x1, y1, z * w * 0.25]], [r * 0.025, r * 0.022, r * 0.018], '#2a1a22', { seg: 8, rad: 6 });
+    if (fierce && seed > 0.35) for (const z of [1, -1]) B.add(GEO.cone, '#f5f0e6', { p: [x1 - r * 0.12, y1 - r * 0.06, z * w * 0.45], r: [Math.PI, 0, 0], s: [r * 0.04, r * 0.13, r * 0.04] }, 'gloss');
+    return;
   }
+  const m = a.mouth || [h.p[0] + r * 0.93, h.p[1] - r * 0.35, 0];
+  B.add(GEO.sphere, '#2a1a22', { p: m, s: [r * 0.05, r * 0.05, r * 0.3] });
 }
 
 // ------------------------------------------------------------------------------------------------ formas
 
+/** Cabeça de mamífero/réptil: crânio, focinho afinando, nariz, queixo. Devolve âncoras (olhos, boca). */
+function snoutHead(B, hp, hr, len, c, { nose = OUT, droop = 0.35, flat = 1, eyeK = 0.3, slit = false } = {}) {
+  ellipsoid(B, hp, [hr * 1.05, hr * 0.92 * flat, hr * 0.95], c.main);
+  const tip = [hp[0] + hr * (0.6 + len), hp[1] - hr * droop, 0];
+  organic(B, [[hp[0] + hr * 0.2, hp[1] - hr * 0.05, 0], [hp[0] + hr * (0.45 + len * 0.5), hp[1] - hr * (0.15 + droop * 0.5), 0], tip], [hr * 0.66 * flat, hr * 0.5 * flat, hr * 0.32 * flat], c.main, { seg: 16 });
+  // queixo/maxilar mais claro
+  organic(B, [[hp[0] + hr * 0.1, hp[1] - hr * 0.45, 0], [tip[0] - hr * 0.2, tip[1] - hr * 0.2, 0]], [hr * 0.42 * flat, hr * 0.2 * flat], c.detail, { seg: 10 });
+  B.add(GEO.sphere, nose, { p: [tip[0] + hr * 0.2, tip[1] + hr * 0.08, 0], s: [hr * 0.15, hr * 0.12, hr * 0.2] }, 'gloss');
+  return {
+    eyes: { p: [hp[0] + hr * 0.5, hp[1] + hr * 0.2, hr * 0.58], r: hr * eyeK, dir: [0.75, 0.05, 0.66], slit },
+    jaw: [hp[0] + hr * 0.15, hp[1] - hr * 0.42, tip[0] + hr * 0.05, tip[1] - hr * 0.2, hr * 0.3],
+  };
+}
+
 const PLANS = {
+  // quadrúpede: peito e quadril, pescoço, cabeça com focinho, patas dianteiras retas e traseiras com jarrete
   quad(B, g, c) {
-    const L = 0.55 + 0.22 * g;
-    const by = 0.5 + 0.18 * g;
-    const body = { p: S(0, by, 0), r: [L, 0.3 + 0.08 * g, 0.3 + 0.06 * g] };
-    ellipsoid(B, body.p, body.r, c.main);
-    ellipsoid(B, [0.12, by - 0.12, 0], [L * 0.62, 0.2, 0.25], c.detail);
-    const lw = 0.11 + 0.04 * g;
-    const legs = [[L * 0.55, 0.2], [L * 0.55, -0.2], [-L * 0.6, 0.2], [-L * 0.6, -0.2]];
-    for (const [x, z] of legs) {
-      stick(B, [x, by - 0.05, z], [x, lw, z], lw, x > 0 ? c.main : c.shade);
-      ellipsoid(B, [x + 0.04, lw * 0.7, z], [lw * 1.3, lw * 0.75, lw * 1.15], c.shade);
+    const s = 0.85 + 0.4 * g;
+    const by = 0.5 * s;
+    const young = 1.3 - 0.3 * g;
+    organic(B, [[-0.42 * s, by + 0.03 * s, 0], [-0.15 * s, by, 0], [0.18 * s, by + 0.02 * s, 0], [0.36 * s, by + 0.07 * s, 0]], [0.19 * s, 0.22 * s, 0.24 * s, 0.2 * s], c.main);
+    // barriga e peito mais claros
+    ellipsoid(B, [0.05 * s, by - 0.1 * s, 0], [0.3 * s, 0.13 * s, 0.17 * s], c.detail);
+    ellipsoid(B, [0.36 * s, by + 0.02 * s, 0], [0.12 * s, 0.15 * s, 0.14 * s], c.detail);
+    const hr = 0.15 * s * young;
+    const hp = [0.6 * s, by + 0.36 * s, 0];
+    organic(B, [[0.3 * s, by + 0.06 * s, 0], [0.47 * s, by + 0.2 * s, 0], [hp[0] - hr * 0.3, hp[1] - hr * 0.2, 0]], [0.17 * s, 0.13 * s, hr * 0.8], c.main, { seg: 14 });
+    const H = snoutHead(B, hp, hr, 0.55 - 0.15 * (1 - g), c);
+    const legs = [];
+    for (const z of [0.13 * s, -0.13 * s]) {
+      const fx = 0.3 * s;
+      organic(B, [[fx, by + 0.02, z], [fx + 0.03 * s, by * 0.55, z * 1.05], [fx, 0.06 * s, z]], [0.1 * s, 0.06 * s, 0.05 * s], c.main, { seg: 12 });
+      ellipsoid(B, [fx + 0.035 * s, 0.035 * s, z], [0.075 * s, 0.04 * s, 0.06 * s], c.shade);
+      const hx = -0.32 * s;
+      organic(B, [[hx, by + 0.03, z], [hx + 0.08 * s, by * 0.6, z * 1.08], [hx - 0.06 * s, by * 0.3, z * 1.05], [hx - 0.02 * s, 0.06 * s, z]], [0.14 * s, 0.09 * s, 0.05 * s, 0.045 * s], c.main, { seg: 16 });
+      ellipsoid(B, [hx + 0.02 * s, 0.035 * s, z], [0.075 * s, 0.04 * s, 0.06 * s], c.shade);
+      legs.push([fx + 0.06 * s, z]);
     }
-    const hr = 0.33 - 0.02 * g;
-    const head = { p: S(L * 0.95, by + 0.3 + 0.08 * g, 0), r: hr };
-    ellipsoid(B, head.p, [hr, hr * 0.95, hr * 0.95], c.main);
-    ellipsoid(B, [head.p[0] + hr * 0.72, head.p[1] - hr * 0.3, 0], [hr * 0.45, hr * 0.32, hr * 0.42], c.detail);
-    ellipsoid(B, [head.p[0] + hr * 1.12, head.p[1] - hr * 0.22, 0], [hr * 0.1, hr * 0.08, hr * 0.13], OUT, 'gloss');
     return {
-      head, body,
-      mouth: [head.p[0] + hr * 1.05, head.p[1] - hr * 0.5, 0],
-      top: [head.p[0] - hr * 0.1, head.p[1] + hr * 0.8, 0],
-      tail: [-L * 0.95, by + 0.08, 0],
-      back: [-0.05, by + body.r[1] * 0.9, 0],
-      feet: legs.slice(0, 2).map(([x, z]) => [x + 0.1, z]),
+      head: { p: hp, r: hr }, body: { p: [0, by, 0], r: [0.44 * s, 0.24 * s, 0.24 * s] }, ...H,
+      top: [hp[0] - hr * 0.1, hp[1] + hr * 0.85, 0], tail: [-0.5 * s, by + 0.06 * s, 0], back: [-0.05 * s, by + 0.22 * s, 0], feet: legs,
     };
   },
 
+  // bípede (répteis e anfíbios): tronco inclinado, cauda grossa, coxas fortes, braços curtos com mãos
   biped(B, g, c) {
-    const s = 0.85 + 0.35 * g;
-    const by = 0.6 * s;
-    const body = { p: S(0, by, 0), r: [0.38 * s, 0.45 * s, 0.38 * s] };
-    ellipsoid(B, body.p, body.r, c.main);
-    ellipsoid(B, [0.14 * s, by - 0.04, 0], [0.26 * s, 0.34 * s, 0.3 * s], c.detail);
-    for (const z of [0.2 * s, -0.2 * s]) {
-      stick(B, [0, by - 0.25 * s, z], [0.03, 0.12 * s, z], 0.11 * s, c.main);
-      ellipsoid(B, [0.08 * s, 0.07 * s, z], [0.17 * s, 0.08 * s, 0.12 * s], c.shade);
-      stick(B, [0.02, by + 0.18 * s, z * 1.85], [0.2 * s, by - 0.08 * s, z * 2.05], 0.08 * s, c.main);
+    const s = 0.85 + 0.4 * g;
+    const young = 1.25 - 0.25 * g;
+    organic(B, [[-0.16 * s, 0.5 * s, 0], [0.02 * s, 0.62 * s, 0], [0.16 * s, 0.8 * s, 0], [0.2 * s, 0.92 * s, 0]], [0.21 * s, 0.24 * s, 0.2 * s, 0.15 * s], c.main);
+    ellipsoid(B, [0.13 * s, 0.68 * s, 0], [0.14 * s, 0.22 * s, 0.16 * s], c.detail, 'std', [0, 0, -0.35]);
+    // cauda grossa de réptil
+    organic(B, [[-0.12 * s, 0.52 * s, 0], [-0.36 * s, 0.42 * s, 0], [-0.6 * s, 0.28 * s, 0], [-0.78 * s, 0.2 * s, 0]], [0.17 * s, 0.12 * s, 0.07 * s, 0.03 * s], c.main);
+    const hr = 0.16 * s * young;
+    const hp = [0.3 * s, 0.98 * s + hr * 0.4, 0];
+    organic(B, [[0.18 * s, 0.86 * s, 0], [hp[0] - hr * 0.3, hp[1] - hr * 0.3, 0]], [0.13 * s, hr * 0.8], c.main, { seg: 10 });
+    const H = snoutHead(B, hp, hr, 0.5, c, { nose: mix(c.main, OUT, 0.5), droop: 0.2, flat: 0.85, slit: true });
+    const feet = [];
+    for (const z of [0.16 * s, -0.16 * s]) {
+      organic(B, [[-0.02 * s, 0.52 * s, z], [0.12 * s, 0.34 * s, z * 1.1], [-0.02 * s, 0.15 * s, z * 1.05], [0.04 * s, 0.05 * s, z]], [0.13 * s, 0.09 * s, 0.055 * s, 0.05 * s], c.main, { seg: 16 });
+      ellipsoid(B, [0.1 * s, 0.035 * s, z], [0.12 * s, 0.035 * s, 0.065 * s], c.shade);
+      for (const dz of [-0.04, 0, 0.04]) B.add(GEO.cone, '#f1ece0', { p: [0.22 * s, 0.03 * s, z + dz * s], r: [0, 0, -1.45], s: [0.016 * s, 0.05 * s, 0.016 * s] }, 'gloss');
+      organic(B, [[0.17 * s, 0.82 * s, z * 1.05], [0.25 * s, 0.68 * s, z * 1.3], [0.36 * s, 0.64 * s, z * 1.15]], [0.055 * s, 0.042 * s, 0.035 * s], c.main, { seg: 10 });
+      ellipsoid(B, [0.39 * s, 0.63 * s, z * 1.1], [0.045 * s, 0.03 * s, 0.04 * s], c.shade);
+      feet.push([0.16 * s, z]);
     }
-    const hr = 0.36 * s;
-    const head = { p: S(0.04, by + 0.45 * s + hr * 0.55, 0), r: hr };
-    ellipsoid(B, head.p, [hr, hr * 0.94, hr], c.main);
-    ellipsoid(B, [head.p[0] + hr * 0.72, head.p[1] - hr * 0.34, 0], [hr * 0.36, hr * 0.28, hr * 0.5], c.detail);
     return {
-      head, body,
-      top: [head.p[0], head.p[1] + hr * 0.85, 0],
-      tail: [-0.34 * s, by - 0.15 * s, 0],
-      back: [-0.25 * s, by + 0.2 * s, 0],
-      feet: [[0.12 * s, 0.2 * s], [0.12 * s, -0.2 * s]],
+      head: { p: hp, r: hr }, body: { p: [0.02 * s, 0.66 * s, 0], r: [0.24 * s, 0.3 * s, 0.22 * s] }, ...H,
+      top: [hp[0] - hr * 0.1, hp[1] + hr * 0.85, 0], tail: [-0.78 * s, 0.2 * s, 0], back: [-0.08 * s, 0.82 * s, 0], feet,
     };
   },
 
+  // planta: bulbo com casca de folha, folhas de verdade nos lados e raízes como pés
   plant(B, g, c) {
     const s = 0.8 + 0.4 * g;
-    const r = 0.48 * s;
-    const body = { p: S(0, r + 0.12, 0), r: [r, r * 0.95, r] };
-    ellipsoid(B, body.p, body.r, c.main);
-    ellipsoid(B, [r * 0.35, body.p[1] - r * 0.28, 0], [r * 0.62, r * 0.55, r * 0.75], c.detail);
-    for (const z of [0.22 * s, -0.22 * s]) ellipsoid(B, [0.08, 0.1, z], [0.15 * s, 0.09 * s, 0.13 * s], c.shade);
+    const r = 0.46 * s;
+    const body = { p: S(0, r + 0.14, 0), r: [r, r * 0.95, r] };
+    ellipsoid(B, body.p, [r, r * 0.95, r], c.main);
+    ellipsoid(B, [r * 0.35, body.p[1] - r * 0.3, 0], [r * 0.6, r * 0.5, r * 0.74], c.detail);
+    const leafShape = [[0, 0], [0.18, 0.1], [0.42, 0.12], [0.7, 0.05], [0.9, 0], [0.7, -0.07], [0.42, -0.12], [0.18, -0.1]];
+    for (const z of [1, -1]) {
+      B.add(extruded(leafShape, 0.02, 0.01), mix(c.main, '#14532d', 0.25), { p: [0.02, body.p[1] - r * 0.1, z * r * 0.85], r: [z * -1.2, z * -1.35, 0], s: (0.42 + 0.2 * g) * s });
+      for (let i = 0; i < 3; i++) organic(B, [[0.02 * z + i * 0.08 - 0.08, 0.1, z * r * 0.35], [i * 0.12 - 0.12, 0.02, z * r * 0.55]], [0.05 * s, 0.025 * s], mix(c.shade, '#3f2a14', 0.5), { seg: 6, rad: 8 });
+    }
     const head = { p: [body.p[0] + 0.02, body.p[1] + r * 0.12, 0], r: r * 0.95 };
     return { head, body, top: [0, body.p[1] + r * 0.9, 0], tail: [-r, body.p[1], 0], back: [-r * 0.3, body.p[1] + r * 0.7, 0], feet: [[0.1, 0.22 * s], [0.1, -0.22 * s]] };
   },
 
+  // ave: corpo em gota, pescoço, bico em duas partes, asas de penas (fechadas ou abertas), cauda em leque, pernas finas
   bird(B, g, c, flying) {
     const s = 0.8 + 0.4 * g;
-    const by = flying ? 0.95 * s : 0.55 * s;
-    const body = { p: S(0, by, 0), r: [0.42 * s, 0.32 * s, 0.3 * s] };
-    ellipsoid(B, body.p, body.r, c.main, 'std', [0, 0, 0.25]);
-    ellipsoid(B, [0.15 * s, by - 0.08 * s, 0], [0.25 * s, 0.22 * s, 0.22 * s], c.detail);
-    const hr = 0.26 * s;
-    const head = { p: S(0.36 * s, by + 0.3 * s, 0), r: hr };
-    ellipsoid(B, head.p, [hr, hr, hr * 0.95], c.main);
-    // bico
-    B.add(GEO.cone, '#f59e0b', { p: [head.p[0] + hr * 1.12, head.p[1] - hr * 0.15, 0], r: [0, 0, -Math.PI / 2], s: [hr * 0.28, hr * 0.7, hr * 0.24] }, 'gloss');
-    // asas
-    for (const side of [1, -1]) {
+    const by = flying ? 0.95 * s : 0.5 * s;
+    const young = 1.25 - 0.25 * g;
+    organic(B, [[-0.32 * s, by + 0.04 * s, 0], [-0.08 * s, by, 0], [0.14 * s, by + 0.05 * s, 0], [0.24 * s, by + 0.15 * s, 0]], [0.08 * s, 0.21 * s, 0.2 * s, 0.13 * s], c.main);
+    ellipsoid(B, [0.1 * s, by - 0.04 * s, 0], [0.2 * s, 0.16 * s, 0.15 * s], c.detail);
+    const hr = 0.13 * s * young;
+    const hp = [0.3 * s, by + 0.27 * s, 0];
+    ellipsoid(B, hp, [hr * 1.1, hr, hr * 0.95], c.main);
+    const beak = mix('#f59e0b', c.detail, 0.15);
+    B.add(GEO.cone, beak, { p: [hp[0] + hr * 1.25, hp[1] - hr * 0.05, 0], r: [0, 0, -Math.PI / 2 - 0.15], s: [hr * 0.3, hr * 0.85, hr * 0.26] }, 'gloss');
+    B.add(GEO.cone, mix(beak, OUT, 0.25), { p: [hp[0] + hr * 1.12, hp[1] - hr * 0.28, 0], r: [0, 0, -Math.PI / 2 + 0.1], s: [hr * 0.2, hr * 0.6, hr * 0.2] }, 'gloss');
+    const feather = (p, len, wid, rz, ry, col) => B.add(GEO.sphere, col, { p, r: [0, ry, rz], s: [len, 0.012 * s, wid] });
+    for (const z of [1, -1]) {
       if (flying) {
-        // asas abertas, para os lados e um pouco para cima, com pontas mais claras
-        B.add(GEO.sphere, c.shade, { p: [-0.05 * s, by + 0.2 * s, side * 0.55 * s], r: [side * -0.45, 0, 0.12], s: [0.3 * s, 0.05 * s, 0.5 * s] });
-        B.add(GEO.sphere, mix(c.shade, c.detail, 0.45), { p: [-0.12 * s, by + 0.36 * s, side * 0.92 * s], r: [side * -0.6, 0, 0.2], s: [0.22 * s, 0.04 * s, 0.26 * s] });
+        // asa aberta: forma de asa com a borda de trás recortada em penas, e uma camada de penas menores por cima
+        const W = [[0, 0], [0.06, 0.3], [0.02, 0.62], [-0.22, 1.0], [-0.3, 0.92], [-0.42, 0.8], [-0.36, 0.72], [-0.5, 0.6], [-0.42, 0.52], [-0.52, 0.4], [-0.42, 0.3], [-0.48, 0.18], [-0.36, 0.08], [-0.3, 0]];
+        const span = 0.62 * s;
+        const rx = z * (Math.PI / 2 - 1.05);
+        B.add(extruded(W, 0.02, 0.012), c.shade, { p: [0.08 * s, by + 0.12 * s, z * 0.1 * s], r: [rx, 0, 0], s: [span, span, 1] });
+        B.add(extruded(W.map(([x, y]) => [x * 0.75, y * 0.55]), 0.02, 0.012), mix(c.shade, c.main, 0.5), { p: [0.08 * s, by + 0.14 * s, z * 0.1 * s], r: [rx, 0, 0], s: [span, span, 1.4] });
+        B.add(extruded(W.map(([x, y]) => [x * 0.3, 1 - (1 - y) * 0.35]), 0.02, 0.012), mix(c.shade, c.detail, 0.45), { p: [0.08 * s, by + 0.115 * s, z * 0.1 * s], r: [rx, 0, 0], s: [span, span, 1] });
       } else {
-        B.add(GEO.sphere, c.shade, { p: [-0.06 * s, by + 0.02 * s, side * 0.27 * s], r: [0, 0, 0.35], s: [0.36 * s, 0.2 * s, 0.06 * s] });
+        // asa fechada: penas deitadas ao longo do corpo
+        for (let i = 0; i < 5; i++) {
+          const col = mix(c.shade, c.detail, i * 0.07);
+          feather([-0.06 * s - i * 0.05 * s, by + 0.06 * s - i * 0.012 * s, z * (0.19 - i * 0.012) * s], (0.2 - i * 0.015) * s, 0.06 * s, 0.25 + i * 0.04, z * 0.08, col);
+        }
       }
     }
     // cauda em leque
-    for (const k of [-1, 0, 1]) B.add(GEO.sphere, c.shade, { p: [-0.48 * s, by + 0.05 * s, k * 0.08 * s], r: [k * 0.3, 0, 0.35], s: [0.26 * s, 0.05 * s, 0.09 * s] });
-    if (!flying) for (const z of [0.1 * s, -0.1 * s]) stick(B, [0.04, by - 0.28 * s, z], [0.07, 0.03, z], 0.035 * s, '#f59e0b');
-    return { head, body, mouth: false, float: flying, top: [head.p[0], head.p[1] + hr * 0.9, 0], tail: [-0.55 * s, by, 0], back: [-0.1, by + 0.3 * s, 0] };
-  },
-
-  bug(B, g, c, feats) {
-    const s = 0.8 + 0.4 * g;
-    const by = 0.32 * s;
-    const n = 3;
-    for (let i = 0; i < n; i++) {
-      const x = -0.32 * s * i;
-      const r = (0.26 - i * 0.02) * s;
-      ellipsoid(B, [x, by + 0.02 * Math.sin(i), 0], [r, r * 0.9, r * 0.95], i % 2 ? c.shade : c.main);
-      for (const z of [1, -1]) stick(B, [x, by - 0.05, z * r * 0.7], [x + 0.06, 0.02, z * r * 1.6], 0.025 * s, OUT);
+    for (let k = -3; k <= 3; k++) feather([-0.42 * s, by + 0.06 * s, k * 0.025 * s], 0.2 * s, 0.05 * s, 0.3, k * 0.18, mix(c.shade, OUT, Math.abs(k) * 0.05));
+    if (!flying) {
+      for (const z of [0.07 * s, -0.07 * s]) {
+        organic(B, [[0.02, by - 0.12 * s, z], [0.03 * s, 0.03, z]], [0.022 * s, 0.016 * s], beak, { seg: 6, rad: 8, bucket: 'gloss' });
+        for (const [ry, l] of [[0, 0.08], [0.6, 0.06], [-0.6, 0.06], [Math.PI, 0.05]]) {
+          B.add(GEO.cyl, beak, between([0.03 * s, 0.015, z], [0.03 * s + Math.cos(ry) * l * s, 0.008, z + Math.sin(ry) * l * s], 0.01 * s, 0.006 * s), 'gloss');
+        }
+      }
     }
-    const hr = 0.27 * s;
-    const head = { p: S(0.3 * s, by + 0.12 * s, 0), r: hr };
-    ellipsoid(B, head.p, [hr, hr * 0.95, hr], c.main);
-    const body = { p: [-0.32 * s, by, 0], r: [0.6 * s, 0.24 * s, 0.25 * s] };
-    return { head, body, top: [head.p[0], head.p[1] + hr * 0.8, 0], tail: [-0.85 * s, by, 0], back: [-0.25 * s, by + 0.25 * s, 0] };
+    return {
+      head: { p: hp, r: hr }, body: { p: [0, by, 0], r: [0.36 * s, 0.22 * s, 0.2 * s] }, mouth: false, float: flying,
+      eyes: { p: [hp[0] + hr * 0.45, hp[1] + hr * 0.2, hr * 0.62], r: hr * 0.26, dir: [0.55, 0.05, 0.83] },
+      top: [hp[0], hp[1] + hr * 0.9, 0], tail: [-0.55 * s, by, 0], back: [-0.1, by + 0.22 * s, 0],
+    };
   },
 
+  // inseto: cabeça, tórax e abdômen; seis patas articuladas; mandíbulas
+  bug(B, g, c) {
+    const s = 0.8 + 0.4 * g;
+    const by = 0.3 * s;
+    ellipsoid(B, [-0.28 * s, by + 0.04 * s, 0], [0.3 * s, 0.17 * s, 0.2 * s], c.main);
+    for (let i = 1; i <= 4; i++) B.add(GEO.torus, mix(c.main, OUT, 0.35), { p: [-0.28 * s - (i - 2.5) * 0.1 * s, by + 0.04 * s, 0], r: [0, Math.PI / 2, 0], s: [0.165 * s * Math.sqrt(1 - ((i - 2.5) / 3.2) ** 2), 0.155 * s * Math.sqrt(1 - ((i - 2.5) / 3.2) ** 2), 0.12] });
+    ellipsoid(B, [0.06 * s, by + 0.03 * s, 0], [0.14 * s, 0.12 * s, 0.13 * s], c.shade);
+    const hr = 0.13 * s * (1.2 - 0.2 * g);
+    const hp = [0.24 * s, by + 0.06 * s, 0];
+    ellipsoid(B, hp, [hr, hr * 0.9, hr * 0.95], c.main);
+    for (const z of [1, -1]) {
+      B.add(GEO.cone, mix(c.shade, OUT, 0.4), { p: [hp[0] + hr * 0.95, hp[1] - hr * 0.45, z * hr * 0.3], r: [z * 0.5, 0, -2.1], s: [hr * 0.1, hr * 0.42, hr * 0.1] }, 'gloss');
+      for (const [i, fx] of [[0, 0.12], [1, 0.03], [2, -0.07]].map(([i, x]) => [i, x * s])) {
+        const sp = (i - 1) * 0.35;
+        const knee = [fx + Math.sin(sp) * 0.1 * s, by + 0.12 * s, z * 0.26 * s];
+        const foot = [fx + Math.sin(sp) * 0.22 * s, 0.01, z * 0.36 * s];
+        organic(B, [[fx, by - 0.02 * s, z * 0.08 * s], knee], [0.028 * s, 0.022 * s], mix(c.shade, OUT, 0.45), { seg: 6, rad: 8, bucket: 'gloss' });
+        organic(B, [knee, foot], [0.02 * s, 0.01 * s], mix(c.shade, OUT, 0.45), { seg: 6, rad: 8, bucket: 'gloss' });
+      }
+    }
+    return {
+      head: { p: hp, r: hr }, body: { p: [-0.28 * s, by + 0.04 * s, 0], r: [0.55 * s, 0.2 * s, 0.22 * s] }, mouth: false,
+      eyes: { p: [hp[0] + hr * 0.45, hp[1] + hr * 0.25, hr * 0.6], r: hr * 0.34, dir: [0.6, 0.1, 0.8] },
+      top: [hp[0], hp[1] + hr * 0.8, 0], tail: [-0.6 * s, by + 0.04 * s, 0], back: [-0.2 * s, by + 0.22 * s, 0],
+    };
+  },
+
+  // gosma: massa que escorre e se espalha no chão
   blob(B, g, c) {
     const s = 0.8 + 0.45 * g;
     const r = 0.5 * s;
-    const body = { p: S(0, r * 0.78, 0), r: [r * 1.1, r * 0.8, r * 1.05] };
-    ellipsoid(B, body.p, body.r, c.main);
-    ellipsoid(B, [r * 0.35, body.p[1] - r * 0.25, 0], [r * 0.6, r * 0.45, r * 0.75], c.detail);
+    const pts = [];
+    for (let i = 0; i <= 20; i++) {
+      const t = i / 20;
+      const y = t * 1.5;
+      const w = t < 0.1 ? 1.06 - t * 0.2 : Math.max(0.001, Math.sqrt(Math.max(0, 1 - ((y - 0.62) / 0.88) ** 2)) * 1.08);
+      pts.push(new THREE.Vector2(w, y));
+    }
+    pts.push(new THREE.Vector2(0.001, 1.5));
+    B.add(new THREE.LatheGeometry(pts, 32), c.main, { s: [r, r * 0.95, r * 0.92] });
+    ellipsoid(B, [r * 0.3, r * 0.45, 0], [r * 0.6, r * 0.4, r * 0.7], c.detail);
+    const body = { p: [0, r * 0.75, 0], r: [r * 1.1, r * 0.75, r] };
     const head = { p: [0.05, body.p[1] + r * 0.05, 0], r: r * 0.95 };
-    return { head, body, top: [0, body.p[1] + r * 0.75, 0], tail: [-r, body.p[1], 0], back: [-r * 0.3, body.p[1] + r * 0.6, 0] };
+    return { head, body, top: [0, r * 1.4, 0], tail: [-r, body.p[1], 0], back: [-r * 0.3, body.p[1] + r * 0.6, 0] };
   },
 
   wisp(B, g, c) {
     const s = 0.8 + 0.45 * g;
     const r = 0.36 * s;
     const y = 0.75 * s + 0.25;
-    // gota: esfera + cauda torcida
     const pts = [];
     for (let i = 0; i <= 16; i++) {
       const t = i / 16;
@@ -197,65 +321,88 @@ const PLANS = {
     B.add(lathe, c.main, { p: [0, y - r * 0.15, 0], r: [0, 0, 0.35], s: [r, r, r] });
     const body = { p: [0, y, 0], r: [r, r, r] };
     const head = { p: [0.02, y + r * 0.15, 0], r: r * 0.98 };
-    return { head, body, float: true, top: [0, y + r * 0.95, 0], tail: [-r * 0.9, y - r * 1.4, 0], back: [-r * 0.4, y + r * 0.5, 0] };
+    const er = r * (0.22 - 0.04 * g);
+    return {
+      head, body, float: true,
+      eyes: { p: [r * 0.74, y - r * 0.02, r * 0.38], r: er, dir: [0.85, 0.05, 0.5] }, lid: false, mouth: [r * 0.86, y - r * 0.4, 0],
+      top: [0, y + r * 0.95, 0], tail: [-r * 0.9, y - r * 1.4, 0], back: [-r * 0.4, y + r * 0.5, 0],
+    };
   },
 
-  golem(B, g, c) {
+  // golem: de pedra, montado com rochas irregulares; de metal, placas com juntas
+  golem(B, g, c, feats, sp) {
     const s = 0.85 + 0.45 * g;
     const by = 0.68 * s;
-    B.add(roundedBox(0.7 * s, 0.72 * s, 0.62 * s, 0.12 * s), c.main, { p: [0, by, 0] });
-    B.add(roundedBox(0.36 * s, 0.4 * s, 0.5 * s, 0.08 * s), c.detail, { p: [0.2 * s, by - 0.02, 0] });
-    for (const z of [0.18 * s, -0.18 * s]) B.add(roundedBox(0.22 * s, 0.34 * s, 0.22 * s, 0.06 * s), c.shade, { p: [0, 0.17 * s, z] });
-    for (const z of [0.47 * s, -0.47 * s]) B.add(roundedBox(0.22 * s, 0.58 * s, 0.22 * s, 0.07 * s), c.shade, { p: [0.04, by - 0.1 * s, z], r: [z > 0 ? 0.12 : -0.12, 0, 0] });
-    const hr = 0.25 * s;
-    const head = { p: S(0.05, by + 0.36 * s + hr * 0.75, 0), r: hr };
-    B.add(roundedBox(hr * 1.9, hr * 1.7, hr * 1.9, 0.07 * s), c.main, { p: head.p });
-    // rachaduras
-    B.add(GEO.box, mix(c.shade, OUT, 0.4), { p: [0.36 * s, by + 0.12 * s, 0.12 * s], r: [0.5, 0, 0], s: [0.01, 0.2 * s, 0.025 * s] });
-    const body = { p: [0, by, 0], r: [0.35 * s, 0.36 * s, 0.31 * s] };
-    return { head: { p: head.p, r: hr * 1.02 }, body, top: [head.p[0], head.p[1] + hr * 0.85, 0], tail: [-0.35 * s, by, 0], back: [-0.1, by + 0.36 * s, 0], feet: [[0.1 * s, 0.18 * s], [0.1 * s, -0.18 * s]] };
+    const metal = sp && sp.types.includes('metal');
+    const seed = sp ? hash(sp.id) * 10 : 1;
+    const part = (p, sz, col, k) => {
+      if (metal) B.add(roundedBox(sz[0] * 2, sz[1] * 2, sz[2] * 2, Math.min(...sz) * 0.35), col, { p });
+      else B.add(rock(seed + k), col, { p, r: [k * 0.4, k * 0.9, k * 0.2], s: sz });
+    };
+    part([0, by, 0], [0.37 * s, 0.38 * s, 0.32 * s], c.main, 1);
+    part([0.12 * s, by - 0.05 * s, 0], [0.2 * s, 0.22 * s, 0.26 * s], c.detail, 2);
+    part([-0.02 * s, by - 0.36 * s, 0], [0.26 * s, 0.12 * s, 0.24 * s], c.shade, 3);
+    for (const z of [1, -1]) {
+      part([0, 0.2 * s, z * 0.17 * s], [0.14 * s, 0.24 * s, 0.14 * s], c.shade, 4 + z);
+      part([0.02 * s, by + 0.14 * s, z * 0.38 * s], [0.17 * s, 0.16 * s, 0.16 * s], c.main, 6 + z);
+      part([0.05 * s, by - 0.1 * s, z * 0.44 * s], [0.13 * s, 0.2 * s, 0.13 * s], c.shade, 8 + z);
+      part([0.09 * s, by - 0.33 * s, z * 0.45 * s], [0.15 * s, 0.12 * s, 0.14 * s], c.main, 10 + z);
+      if (metal) B.add(GEO.cyl, mix(c.shade, OUT, 0.4), { p: [0.03 * s, by + 0.02 * s, z * 0.47 * s], r: [Math.PI / 2, 0, 0], s: [0.07 * s, 0.12 * s, 0.07 * s] }, 'gloss');
+    }
+    const hr = 0.22 * s;
+    const hp = [0.05 * s, by + 0.3 * s + hr * 0.6, 0];
+    part(hp, [hr * 1.0, hr * 0.85, hr * 0.95], c.main, 12);
+    if (metal) B.add(roundedBox(0.05 * s, hr * 0.4, hr * 1.5, 0.02), mix(c.shade, OUT, 0.5), { p: [hp[0] + hr * 0.95, hp[1] + hr * 0.15, 0] }, 'gloss');
+    return {
+      head: { p: hp, r: hr * 1.02 }, body: { p: [0, by, 0], r: [0.35 * s, 0.36 * s, 0.31 * s] },
+      eyes: { p: [hp[0] + hr * 0.82, hp[1] + hr * 0.15, hr * 0.38], r: hr * 0.2, dir: [1, 0, 0.25] }, lid: mix(c.main, OUT, 0.2),
+      mouth: [hp[0] + hr * 0.95, hp[1] - hr * 0.38, 0],
+      top: [hp[0], hp[1] + hr * 0.85, 0], tail: [-0.35 * s, by, 0], back: [-0.1, by + 0.36 * s, 0], feet: [[0.1 * s, 0.18 * s], [0.1 * s, -0.18 * s]],
+    };
   },
 
+  // peixe: corpo fusiforme achatado dos lados, guelras, nadadeiras e cauda bifurcada
   fish(B, g, c) {
     const s = 0.8 + 0.4 * g;
     const y = 0.7;
-    const body = { p: [0, y, 0], r: [0.5 * s, 0.32 * s, 0.2 * s] };
-    ellipsoid(B, body.p, body.r, c.main);
-    ellipsoid(B, [0.05, y - 0.1 * s, 0], [0.38 * s, 0.18 * s, 0.17 * s], c.detail);
-    B.add(extruded([[0, 0], [-0.45, 0.38], [-0.35, 0], [-0.45, -0.38]], 0.05 * s, 0.02), c.shade, { p: [-0.42 * s, y, 0], s: [s, s, 1] });
-    B.add(extruded([[0, 0], [0.3, 0], [-0.1, 0.32]], 0.04, 0.015), c.shade, { p: [0, y + 0.26 * s, 0], s: [s, s, 1] });
-    const head = { p: [0.22 * s, y + 0.05, 0], r: 0.3 * s };
-    return { head, body, float: true, top: [0.1, y + 0.3 * s, 0], tail: [-0.6 * s, y, 0], back: [0, y + 0.3 * s, 0] };
+    organic(B, [[-0.5 * s, 0, 0], [-0.25 * s, 0.01 * s, 0], [0.05 * s, 0.02 * s, 0], [0.32 * s, 0, 0], [0.45 * s, -0.03 * s, 0]], [0.06 * s, 0.2 * s, 0.3 * s, 0.24 * s, 0.1 * s], c.main, { m: { p: [0, y, 0], s: [1, 1, 0.55] }, rad: 18 });
+    ellipsoid(B, [0.05 * s, y - 0.14 * s, 0], [0.34 * s, 0.13 * s, 0.13 * s], c.detail);
+    for (const z of [1, -1]) {
+      B.add(GEO.torus, mix(c.main, OUT, 0.4), { p: [0.24 * s, y, z * 0.1 * s], r: [0, z * 0.5, 0], s: [0.18 * s, 0.22 * s, 0.25] });
+      B.add(extruded([[0, 0], [-0.2, 0.08], [-0.24, -0.04]], 0.015, 0.008), c.shade, { p: [0.18 * s, y - 0.1 * s, z * 0.14 * s], r: [z * 0.6, 0, 0.3], s }, 'gloss');
+    }
+    B.add(extruded([[0, 0], [-0.3, 0.36], [-0.2, 0.02], [-0.3, -0.36]], 0.03, 0.012), c.shade, { p: [-0.48 * s, y, 0], s: [s, s, 1] }, 'gloss');
+    B.add(extruded([[0.18, 0], [-0.25, 0], [-0.18, 0.22], [0.05, 0.16]], 0.025, 0.01), c.shade, { p: [0, y + 0.22 * s, 0], s: [s, s, 1] }, 'gloss');
+    const head = { p: [0.28 * s, y + 0.03, 0], r: 0.26 * s };
+    return {
+      head, body: { p: [0, y, 0], r: [0.5 * s, 0.3 * s, 0.17 * s] }, float: true,
+      eyes: { p: [0.34 * s, y + 0.06 * s, 0.11 * s], r: 0.06 * s, dir: [0.35, 0, 0.94] }, lid: mix(c.main, OUT, 0.15),
+      mouth: [0.47 * s, y - 0.04 * s, 0],
+      top: [0.1, y + 0.3 * s, 0], tail: [-0.6 * s, y, 0], back: [0, y + 0.3 * s, 0],
+    };
   },
 
+  // serpente: corpo longo que afina, cabeça em cunha achatada, língua bifurcada
   serpent(B, g, c) {
     const s = 0.8 + 0.45 * g;
-    const pts = [
-      [-0.7, 0.14, 0.15], [-0.35, 0.16, -0.2], [0.05, 0.18, 0.15], [0.3, 0.3, 0.05], [0.38, 0.62, 0], [0.32, 0.92, 0],
-    ].map(([x, y, z]) => new THREE.Vector3(x * s, y * s, z * s));
-    const curve = new THREE.CatmullRomCurve3(pts);
-    const r0 = 0.15 * s;
-    const tube = new THREE.TubeGeometry(curve, 60, r0, 14, false);
-    // afina a cauda
-    const p = tube.attributes.position;
-    const v = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i);
-      const seg = Math.floor(i / 15) / 60;
-      const k = 0.35 + 0.65 * Math.min(1, seg * 2.2);
-      const cpt = curve.getPoint(Math.min(1, seg));
-      v.sub(cpt).multiplyScalar(k).add(cpt);
-      p.setXYZ(i, v.x, v.y, v.z);
+    const path = [[-0.78, 0.07, 0.22], [-0.45, 0.1, -0.22], [-0.05, 0.12, 0.18], [0.25, 0.2, 0.02], [0.36, 0.5, 0], [0.32, 0.86, 0]].map(([x, y, z]) => [x * s, y * s, z * s]);
+    organic(B, path, [0.02 * s, 0.09 * s, 0.13 * s, 0.15 * s, 0.13 * s, 0.11 * s], c.main, { seg: 64, rad: 16 });
+    organic(B, [[0.37 * s, 0.38 * s, 0], [0.43 * s, 0.62 * s, 0], [0.4 * s, 0.82 * s, 0]], [0.085 * s, 0.08 * s, 0.07 * s], c.detail, { seg: 14 });
+    const hr = 0.17 * s * (1.2 - 0.2 * g);
+    const hp = [0.42 * s, 0.95 * s, 0];
+    organic(B, [[hp[0] - hr * 0.5, hp[1] - hr * 0.1, 0], [hp[0] + hr * 0.3, hp[1], 0], [hp[0] + hr * 1.2, hp[1] - hr * 0.12, 0]], [hr * 0.8, hr * 0.95, hr * 0.45], c.main, { m: { p: [0, 0, 0], s: [1, 1, 1] }, seg: 14 });
+    // língua
+    if (g >= 0.5) {
+      const tp = [hp[0] + hr * 1.6, hp[1] - hr * 0.25, 0];
+      organic(B, [[hp[0] + hr * 1.2, hp[1] - hr * 0.22, 0], tp], [hr * 0.04, hr * 0.03], '#be123c', { seg: 4, rad: 6, bucket: 'gloss' });
+      for (const z of [1, -1]) organic(B, [tp, [tp[0] + hr * 0.25, tp[1] - hr * 0.05, z * hr * 0.12]], [hr * 0.03, hr * 0.015], '#be123c', { seg: 4, rad: 6, bucket: 'gloss' });
     }
-    tube.computeVertexNormals();
-    B.add(tube, c.main, {});
-    // barriga clara ao longo do pescoço
-    ellipsoid(B, [0.42 * s, 0.6 * s, 0], [0.09 * s, 0.28 * s, 0.11 * s], c.detail);
-    const hr = 0.26 * s;
-    const head = { p: [0.42 * s, 1.0 * s + hr * 0.3, 0], r: hr };
-    ellipsoid(B, head.p, [hr * 1.15, hr * 0.9, hr * 0.95], c.main);
-    const body = { p: [0, 0.2 * s, 0], r: [0.55 * s, 0.15 * s, 0.3 * s] };
-    return { head, body, top: [head.p[0], head.p[1] + hr * 0.8, 0], tail: [-0.72 * s, 0.14 * s, 0.15 * s], back: [0.3 * s, 0.75 * s, 0] };
+    return {
+      head: { p: hp, r: hr }, body: { p: [0, 0.2 * s, 0], r: [0.55 * s, 0.15 * s, 0.3 * s] },
+      eyes: { p: [hp[0] + hr * 0.35, hp[1] + hr * 0.38, hr * 0.62], r: hr * 0.22, dir: [0.6, 0.15, 0.78], slit: true },
+      jaw: [hp[0] - hr * 0.2, hp[1] - hr * 0.35, hp[0] + hr * 1.2, hp[1] - hr * 0.3, hr * 0.42],
+      top: [hp[0], hp[1] + hr * 0.8, 0], tail: [-0.78 * s, 0.07 * s, 0.22 * s], back: [0.3 * s, 0.7 * s, 0],
+    };
   },
 };
 
@@ -475,13 +622,13 @@ export function buildCreature(speciesId, opts = {}) {
   const flying = sp.plan === 'bird' && (g >= 0.85 || sp.legendary || (sp.types.includes('vento') && g >= 0.5));
   const fn = PLANS[sp.plan] || PLANS.blob;
   B.skin = skinOf(sp);
-  const a = fn(B, g, c, sp.plan === 'bird' ? flying : sp.feats);
+  const a = fn(B, g, c, sp.plan === 'bird' ? flying : sp.feats, sp);
   B.skin = null;
   for (const f of sp.feats) if (FEATS[f] && f !== 'flame') FEATS[f](B, a, c, g);
   if (sp.feats.includes('flame')) FEATS.flame(B, a, c, g);
   const el = ELEMENTS[sp.types[0]];
   const iris = el ? mix(el.dark, OUT, 0.15) : '#3b2f5c';
-  face(B, a, g, seed, sp.legendary, iris);
+  face(B, a, g, seed, sp.legendary, iris, c);
   // emblema do elemento no peito das formas finais
   if ((g >= 0.85 || sp.legendary) && el && a.body && !['bird', 'wisp', 'fish', 'bug'].includes(sp.plan)) {
     const { p, r } = a.body;
