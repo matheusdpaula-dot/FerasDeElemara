@@ -38,6 +38,16 @@ const R = (x, y, w, h, rx, fill, xx = '') => `<rect x="${n(x)}" y="${n(y)}" widt
 const L = (d, color, w, x = '') => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
 const rot = (a, x, y) => `transform="rotate(${n(a)} ${n(x)} ${n(y)})"`;
 
+// asas que batem: rotate em volta da raiz. WING.anim = animação contínua (batalha); WING.angle = pose parada (mapa)
+const WING = { anim: false, angle: 0 };
+function wingGroup(x, y, inner) {
+  const base = WING.angle ? ` transform="rotate(${WING.angle} ${x} ${y})"` : '';
+  const anim = WING.anim
+    ? `<animateTransform attributeName="transform" type="rotate" values="-8 ${x} ${y};50 ${x} ${y};-8 ${x} ${y}" keyTimes="0;0.42;1" calcMode="spline" keySplines="0.5 0 0.6 1;0.4 0 0.5 1" dur="0.6s" repeatCount="indefinite"/>`
+    : '';
+  return `<g class="crt-wing"${base}>${inner}${anim}</g>`;
+}
+
 // ------------------------------------------------------------------------------------------------ formas
 // Cada forma devolve as partes (atrás do corpo, corpo, cabeça) e os pontos de apoio para os detalhes.
 
@@ -152,10 +162,10 @@ function bird(g, c, flying) {
   const legC = '#f59e0b';
   let behind = '';
   if (flying) {
-    behind += P(
+    behind += wingGroup(n(bx - 2), n(by - bry * 0.5), P(
       `M ${n(bx - 2)} ${n(by - bry * 0.5)} Q ${n(bx + brx * 0.1)} ${n(by - bry - 20 - 5 * g)} ${n(bx + brx + 3 + 3 * g)} ${n(by - bry - 23 - 5 * g)} Q ${n(bx + brx + 1)} ${n(by - bry * 0.6)} ${n(bx + brx * 0.7)} ${n(by - bry * 0.1)} Z`,
       c.shade,
-    );
+    ));
   }
   for (const dy of [-7, 0, 7]) {
     behind += P(`M ${n(bx + brx * 0.7)} ${n(by - 2)} Q ${n(bx + brx + 8)} ${n(by - 4 + dy)} ${n(bx + brx + 12 + 5 * g)} ${n(by - 3 + dy * 1.5)} Q ${n(bx + brx + 4)} ${n(by + 2 + dy * 0.6)} ${n(bx + brx * 0.6)} ${n(by + 3)} Z`, dy === 0 ? c.main : c.shade);
@@ -665,10 +675,10 @@ const FEATS = {
       if (a.wingsBuiltIn) return '';
       const { x, y } = a.back;
       const s = 0.8 + 0.6 * g;
-      return P(
+      return wingGroup(n(x), n(y + 4), P(
         `M ${n(x - 4)} ${n(y + 4)} Q ${n(x)} ${n(y - 22 * s)} ${n(x + 22 * s)} ${n(y - 26 * s)} Q ${n(x + 16 * s)} ${n(y - 16 * s)} ${n(x + 24 * s)} ${n(y - 12 * s)} Q ${n(x + 14 * s)} ${n(y - 6 * s)} ${n(x + 20 * s)} ${n(y)} Q ${n(x + 8 * s)} ${n(y)} ${n(x + 4)} ${n(y + 6)} Z`,
         c.shade,
-      );
+      ));
     },
   },
   mane: {
@@ -900,7 +910,7 @@ function dedupeAttrs(svg) {
 }
 
 export function creatureSVG(speciesId, opts = {}) {
-  const key = `${speciesId}|${opts.back ? 1 : 0}|${opts.shiny ? 1 : 0}|${opts.cls || ''}`;
+  const key = `${speciesId}|${opts.back ? 1 : 0}|${opts.shiny ? 1 : 0}|${opts.cls || ''}|${opts.anim ? 1 : 0}|${opts.wing || 0}`;
   // cada cópia na página recebe ids próprios (gradientes em SVG ocultos deixam de valer em alguns navegadores)
   if (cache.has(key)) return cache.get(key).replaceAll('§', 'c' + ++uid);
   const sp = SPECIES[speciesId];
@@ -917,6 +927,8 @@ export function creatureSVG(speciesId, opts = {}) {
   const feats = sp.feats;
   const flying = sp.plan === 'bird' && (g >= 0.85 || sp.legendary || sp.types.includes('vento') && g >= 0.5);
   const fn = PLANS[sp.plan] || PLANS.blob;
+  WING.anim = !!opts.anim;
+  WING.angle = opts.wing || 0;
   const part = fn(g, c, sp.plan === 'bird' ? flying : feats);
   const a = part.a;
   const layer = (name) => feats.map((f) => (FEATS[f] && FEATS[f][name] ? FEATS[f][name](a, c, g, feats, sp.plan) : '')).join('');

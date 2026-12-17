@@ -54,7 +54,14 @@ export function loadPortraits() {
 export function creatureArt(speciesId, opts = {}) {
   if (P && gfxMode() === '3d') {
     try {
-      const url = P.creaturePortrait(speciesId, { back: !!opts.back, shiny: !!opts.shiny, size: opts.size || (opts.back ? 320 : 256) });
+      const size = opts.size || (opts.back ? 320 : 256);
+      const kind = opts.anim ? P.flaps(speciesId) : null;
+      if (kind) {
+        // fera que voa: tira de quadros com as asas batendo
+        const strip = P.creatureFlapStrip(speciesId, { back: !!opts.back, shiny: !!opts.shiny, size });
+        return `<span class="crt crt3d crt-flap ${kind === 'bug' ? 'flap-bug' : ''}${opts.back ? ' crt-back' : ''}" style="--n:${P.FLAP_FRAMES};background-image:url('${strip}')"></span>`;
+      }
+      const url = P.creaturePortrait(speciesId, { back: !!opts.back, shiny: !!opts.shiny, size });
       return `<img class="crt crt3d${opts.back ? ' crt-back' : ''}" alt="" draggable="false" src="${url}">`;
     } catch (e) {
       console.warn(e);

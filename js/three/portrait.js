@@ -1,7 +1,7 @@
 // Estúdio de retratos: um único renderizador 3D, fora da tela, que fotografa feras e pessoas e devolve imagens
 // (data URL) para a batalha e os menus. Cada retrato é feito uma vez e guardado.
 import { THREE } from './kit.js';
-import { buildCreature } from './creature3d.js';
+import { buildCreature, poseCreature } from './creature3d.js';
 import { buildHuman } from './human3d.js';
 import { SPECIES } from '../data/species.js';
 
@@ -33,7 +33,7 @@ function studio() {
   return R;
 }
 
-function shoot(obj, size, { yaw = 0, pitch = 0.12, pad = 1.08, ground = true } = {}) {
+function shoot(obj, size, { yaw = 0, pitch = 0.12, pad = 1.08, ground = true, frames = 0, pose = null } = {}) {
   const { renderer, scene, camera } = studio();
   renderer.setSize(size, size, false);
   const holder = new THREE.Group();
@@ -42,7 +42,9 @@ function shoot(obj, size, { yaw = 0, pitch = 0.12, pad = 1.08, ground = true } =
   scene.add(holder);
   let shadow = null;
   const box = new THREE.Box3().setFromObject(obj);
-  if (ground) box.min.y = Math.min(box.min.y, 0);
+  // quem voa fica enquadrado pelo próprio corpo (antes, o chão lá embaixo deixava a fera minúscula)
+  const flying = obj.userData && obj.userData.float && box.min.y > 0.3;
+  if (ground && !flying) box.min.y = Math.min(box.min.y, 0);
   const ctr = box.getCenter(new THREE.Vector3());
   const sz = box.getSize(new THREE.Vector3());
   if (ground) {
@@ -63,8 +65,23 @@ function shoot(obj, size, { yaw = 0, pitch = 0.12, pad = 1.08, ground = true } =
   camera.position.set(target.x, target.y + Math.sin(pitch) * dist, target.z + Math.cos(pitch) * dist);
   camera.lookAt(target);
   camera.updateProjectionMatrix();
-  renderer.render(scene, camera);
-  const url = renderer.domElement.toDataURL('image/png');
+  let url;
+  if (frames > 1 && pose) {
+    // tira uma foto por quadro da animação e junta numa tira (a batalha passa os quadros em sequência)
+    const strip = document.createElement('canvas');
+    strip.width = size * frames;
+    strip.height = size;
+    const g2 = strip.getContext('2d');
+    for (let k = 0; k < frames; k++) {
+      pose(k / frames);
+      renderer.render(scene, camera);
+      g2.drawImage(renderer.domElement, k * size, 0, size, size);
+    }
+    url = strip.toDataURL('image/png');
+  } else {
+    renderer.render(scene, camera);
+    url = renderer.domElement.toDataURL('image/png');
+  }
   scene.remove(holder);
   holder.traverse((o) => {
     if (o.geometry && o !== obj) o.geometry.dispose?.();
@@ -82,6 +99,35 @@ export function creaturePortrait(speciesId, { back = false, shiny = false, size 
   const sp = SPECIES[speciesId];
   const g = sp ? (sp.legendary ? 1.05 : sp.growth) : 1;
   const url = shoot(model, size, { yaw, pitch: back ? 0.22 : 0.14, pad: 1.6 - 0.52 * g });
+  model.traverse((o) => o.geometry && o.geometry.dispose());
+  cache.set(key, url);
+  return url;
+}
+
+/** Quantos quadros tem a batida de asas desta espécie (0 = não bate asas). */
+export const FLAP_FRAMES = 8;
+const flapCache = new Map();
+export function flaps(speciesId) {
+  if (!flapCache.has(speciesId)) {
+    const m = buildCreature(speciesId);
+    flapCache.set(speciesId, m.userData.flap ? (m.userData.bugWings ? 'bug' : 'bird') : null);
+    m.traverse((o) => o.geometry && o.geometry.dispose());
+  }
+  return flapCache.get(speciesId);
+}
+
+/** Tira com os quadros da batida de asas (mesmo enquadramento do retrato parado). */
+export function creatureFlapStrip(speciesId, { back = false, shiny = false, size = 320 } = {}) {
+  const key = `f|${speciesId}|${back ? 1 : 0}|${shiny ? 1 : 0}|${size}`;
+  if (cache.has(key)) return cache.get(key);
+  const model = buildCreature(speciesId, { shiny });
+  const yaw = back ? 0.62 : -(Math.PI - 0.62);
+  const sp = SPECIES[speciesId];
+  const g = sp ? (sp.legendary ? 1.05 : sp.growth) : 1;
+  const url = shoot(model, size, {
+    yaw, pitch: back ? 0.22 : 0.14, pad: (1.6 - 0.52 * g) * 1.08, frames: FLAP_FRAMES,
+    pose: (f) => poseCreature(model, { flap: f * Math.PI * 2 }),
+  });
   model.traverse((o) => o.geometry && o.geometry.dispose());
   cache.set(key, url);
   return url;

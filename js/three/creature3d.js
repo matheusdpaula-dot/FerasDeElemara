@@ -157,11 +157,16 @@ const PLANS = {
     const legs = [];
     for (const z of [0.13 * s, -0.13 * s]) {
       const fx = 0.3 * s;
-      organic(B, [[fx, by + 0.02, z], [fx + 0.03 * s, by * 0.55, z * 1.05], [fx, 0.06 * s, z]], [0.1 * s, 0.06 * s, 0.05 * s], c.main, { seg: 12 });
-      ellipsoid(B, [fx + 0.035 * s, 0.035 * s, z], [0.075 * s, 0.04 * s, 0.06 * s], c.shade);
+      const side = z > 0 ? 'L' : 'R';
+      B.group('legF' + side, [fx, by, z], () => {
+        organic(B, [[fx, by + 0.02, z], [fx + 0.03 * s, by * 0.55, z * 1.05], [fx, 0.06 * s, z]], [0.1 * s, 0.06 * s, 0.05 * s], c.main, { seg: 12 });
+        ellipsoid(B, [fx + 0.035 * s, 0.035 * s, z], [0.075 * s, 0.04 * s, 0.06 * s], c.shade);
+      });
       const hx = -0.32 * s;
-      organic(B, [[hx, by + 0.03, z], [hx + 0.08 * s, by * 0.6, z * 1.08], [hx - 0.06 * s, by * 0.3, z * 1.05], [hx - 0.02 * s, 0.06 * s, z]], [0.14 * s, 0.09 * s, 0.05 * s, 0.045 * s], c.main, { seg: 16 });
-      ellipsoid(B, [hx + 0.02 * s, 0.035 * s, z], [0.075 * s, 0.04 * s, 0.06 * s], c.shade);
+      B.group('legB' + side, [hx, by, z], () => {
+        organic(B, [[hx, by + 0.03, z], [hx + 0.08 * s, by * 0.6, z * 1.08], [hx - 0.06 * s, by * 0.3, z * 1.05], [hx - 0.02 * s, 0.06 * s, z]], [0.14 * s, 0.09 * s, 0.05 * s, 0.045 * s], c.main, { seg: 16 });
+        ellipsoid(B, [hx + 0.02 * s, 0.035 * s, z], [0.075 * s, 0.04 * s, 0.06 * s], c.shade);
+      });
       legs.push([fx + 0.06 * s, z]);
     }
     return {
@@ -184,11 +189,16 @@ const PLANS = {
     const H = snoutHead(B, hp, hr, 0.5, c, { nose: mix(c.main, OUT, 0.5), droop: 0.2, flat: 0.85, slit: true });
     const feet = [];
     for (const z of [0.16 * s, -0.16 * s]) {
-      organic(B, [[-0.02 * s, 0.52 * s, z], [0.12 * s, 0.34 * s, z * 1.1], [-0.02 * s, 0.15 * s, z * 1.05], [0.04 * s, 0.05 * s, z]], [0.13 * s, 0.09 * s, 0.055 * s, 0.05 * s], c.main, { seg: 16 });
-      ellipsoid(B, [0.1 * s, 0.035 * s, z], [0.12 * s, 0.035 * s, 0.065 * s], c.shade);
-      for (const dz of [-0.04, 0, 0.04]) B.add(GEO.cone, '#f1ece0', { p: [0.22 * s, 0.03 * s, z + dz * s], r: [0, 0, -1.45], s: [0.016 * s, 0.05 * s, 0.016 * s] }, 'gloss');
-      organic(B, [[0.17 * s, 0.82 * s, z * 1.05], [0.25 * s, 0.68 * s, z * 1.3], [0.36 * s, 0.64 * s, z * 1.15]], [0.055 * s, 0.042 * s, 0.035 * s], c.main, { seg: 10 });
-      ellipsoid(B, [0.39 * s, 0.63 * s, z * 1.1], [0.045 * s, 0.03 * s, 0.04 * s], c.shade);
+      const side = z > 0 ? 'L' : 'R';
+      B.group('leg' + side, [-0.02 * s, 0.52 * s, z], () => {
+        organic(B, [[-0.02 * s, 0.52 * s, z], [0.12 * s, 0.34 * s, z * 1.1], [-0.02 * s, 0.15 * s, z * 1.05], [0.04 * s, 0.05 * s, z]], [0.13 * s, 0.09 * s, 0.055 * s, 0.05 * s], c.main, { seg: 16 });
+        ellipsoid(B, [0.1 * s, 0.035 * s, z], [0.12 * s, 0.035 * s, 0.065 * s], c.shade);
+        for (const dz of [-0.04, 0, 0.04]) B.add(GEO.cone, '#f1ece0', { p: [0.22 * s, 0.03 * s, z + dz * s], r: [0, 0, -1.45], s: [0.016 * s, 0.05 * s, 0.016 * s] }, 'gloss');
+      });
+      B.group('arm' + side, [0.17 * s, 0.82 * s, z * 1.05], () => {
+        organic(B, [[0.17 * s, 0.82 * s, z * 1.05], [0.25 * s, 0.68 * s, z * 1.3], [0.36 * s, 0.64 * s, z * 1.15]], [0.055 * s, 0.042 * s, 0.035 * s], c.main, { seg: 10 });
+        ellipsoid(B, [0.39 * s, 0.63 * s, z * 1.1], [0.045 * s, 0.03 * s, 0.04 * s], c.shade);
+      });
       feet.push([0.16 * s, z]);
     }
     return {
@@ -227,7 +237,7 @@ const PLANS = {
     B.add(GEO.cone, beak, { p: [hp[0] + hr * 1.25, hp[1] - hr * 0.05, 0], r: [0, 0, -Math.PI / 2 - 0.15], s: [hr * 0.3, hr * 0.85, hr * 0.26] }, 'gloss');
     B.add(GEO.cone, mix(beak, OUT, 0.25), { p: [hp[0] + hr * 1.12, hp[1] - hr * 0.28, 0], r: [0, 0, -Math.PI / 2 + 0.1], s: [hr * 0.2, hr * 0.6, hr * 0.2] }, 'gloss');
     const feather = (p, len, wid, rz, ry, col) => B.add(GEO.sphere, col, { p, r: [0, ry, rz], s: [len, 0.012 * s, wid] });
-    for (const z of [1, -1]) {
+    for (const z of [1, -1]) B.group((flying ? 'wing' : 'wingFold') + (z > 0 ? 'L' : 'R'), flying ? [0.08 * s, by + 0.12 * s, z * 0.1 * s] : [-0.04 * s, by + 0.07 * s, z * 0.18 * s], () => {
       if (flying) {
         // asa aberta: forma de asa com a borda de trás recortada em penas, e uma camada de penas menores por cima
         const W = [[0, 0], [0.06, 0.3], [0.02, 0.62], [-0.22, 1.0], [-0.3, 0.92], [-0.42, 0.8], [-0.36, 0.72], [-0.5, 0.6], [-0.42, 0.52], [-0.52, 0.4], [-0.42, 0.3], [-0.48, 0.18], [-0.36, 0.08], [-0.3, 0]];
@@ -243,16 +253,16 @@ const PLANS = {
           feather([-0.06 * s - i * 0.05 * s, by + 0.06 * s - i * 0.012 * s, z * (0.19 - i * 0.012) * s], (0.2 - i * 0.015) * s, 0.06 * s, 0.25 + i * 0.04, z * 0.08, col);
         }
       }
-    }
+    });
     // cauda em leque
     for (let k = -3; k <= 3; k++) feather([-0.42 * s, by + 0.06 * s, k * 0.025 * s], 0.2 * s, 0.05 * s, 0.3, k * 0.18, mix(c.shade, OUT, Math.abs(k) * 0.05));
     if (!flying) {
-      for (const z of [0.07 * s, -0.07 * s]) {
+      for (const z of [0.07 * s, -0.07 * s]) B.group(z > 0 ? 'legL' : 'legR', [0.02, by - 0.12 * s, z], () => {
         organic(B, [[0.02, by - 0.12 * s, z], [0.03 * s, 0.03, z]], [0.022 * s, 0.016 * s], beak, { seg: 6, rad: 8, bucket: 'gloss' });
         for (const [ry, l] of [[0, 0.08], [0.6, 0.06], [-0.6, 0.06], [Math.PI, 0.05]]) {
           B.add(GEO.cyl, beak, between([0.03 * s, 0.015, z], [0.03 * s + Math.cos(ry) * l * s, 0.008, z + Math.sin(ry) * l * s], 0.01 * s, 0.006 * s), 'gloss');
         }
-      }
+      });
     }
     return {
       head: { p: hp, r: hr }, body: { p: [0, by, 0], r: [0.36 * s, 0.22 * s, 0.2 * s] }, mouth: false, float: flying,
@@ -277,8 +287,10 @@ const PLANS = {
         const sp = (i - 1) * 0.35;
         const knee = [fx + Math.sin(sp) * 0.1 * s, by + 0.12 * s, z * 0.26 * s];
         const foot = [fx + Math.sin(sp) * 0.22 * s, 0.01, z * 0.36 * s];
-        organic(B, [[fx, by - 0.02 * s, z * 0.08 * s], knee], [0.028 * s, 0.022 * s], mix(c.shade, OUT, 0.45), { seg: 6, rad: 8, bucket: 'gloss' });
-        organic(B, [knee, foot], [0.02 * s, 0.01 * s], mix(c.shade, OUT, 0.45), { seg: 6, rad: 8, bucket: 'gloss' });
+        B.group(`leg${i}${z > 0 ? 'L' : 'R'}`, [fx, by - 0.02 * s, z * 0.08 * s], () => {
+          organic(B, [[fx, by - 0.02 * s, z * 0.08 * s], knee], [0.028 * s, 0.022 * s], mix(c.shade, OUT, 0.45), { seg: 6, rad: 8, bucket: 'gloss' });
+          organic(B, [knee, foot], [0.02 * s, 0.01 * s], mix(c.shade, OUT, 0.45), { seg: 6, rad: 8, bucket: 'gloss' });
+        });
       }
     }
     return {
@@ -428,11 +440,17 @@ const FEATS = {
     const t = a.tail;
     const k = 0.7 + 0.5 * g;
     const pts = [t, [t[0] - 0.25 * k, t[1] + 0.05, 0], [t[0] - 0.42 * k, t[1] + 0.25 * k, 0], [t[0] - 0.45 * k, t[1] + 0.48 * k, 0]].map((q) => new THREE.Vector3(...q));
-    B.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.07 * k, 10), c.main, {});
-    ellipsoid(B, pts[3].toArray(), [0.11 * k, 0.13 * k, 0.11 * k], c.detail);
+    B.group('tail', t, () => {
+      B.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.07 * k, 10), c.main, {});
+      ellipsoid(B, pts[3].toArray(), [0.11 * k, 0.13 * k, 0.11 * k], c.detail);
+      // a chama da ponta da cauda acompanha o balanço
+      if (a.feats && a.feats.includes('flame')) flame(B, [pts[3].x, pts[3].y + 0.05, pts[3].z], 0.8 + 0.6 * g);
+    });
     a.tailTip = pts[3].toArray();
+    a.tailFlame = !!(a.feats && a.feats.includes('flame'));
   },
   flame(B, a, c, g) {
+    if (a.tailFlame) return;
     const at = a.tailTip || (a.float ? a.top : a.tail);
     flame(B, [at[0], at[1] + 0.05, at[2]], 0.8 + 0.6 * g);
   },
@@ -552,9 +570,9 @@ const FEATS = {
   },
   wings(B, a, c, g) {
     const b = a.back;
-    for (const z of [1, -1]) {
+    for (const z of [1, -1]) B.group(z > 0 ? 'featWingL' : 'featWingR', [b[0] + 0.05, b[1], z * 0.12], () => {
       B.add(extruded([[0, 0], [-0.2, 0.55], [-0.6, 0.75], [-0.75, 0.35], [-0.5, 0.05]], 0.03, 0.01), mix(c.detail, '#ffffff', 0.2), { p: [b[0] + 0.05, b[1], z * 0.12], r: [z * -0.5, 0, 0], s: 0.8 + 0.5 * g }, 'clear');
-    }
+    });
   },
   mane(B, a, c) {
     const { p, r } = a.head;
@@ -601,6 +619,44 @@ const FEATS = {
   },
 };
 
+// ------------------------------------------------------------------------------------------------ animação
+
+/**
+ * Põe a fera numa pose: walk = fase do passo (radianos) e quanto anda (0 parada … 1 andando);
+ * flap = fase da batida de asas (radianos). Mexe só nas peças móveis (patas, asas, cauda).
+ */
+export function poseCreature(model, { walk = 0, amount = 0, flap = null, t = 0 } = {}) {
+  const A = model.userData.anim || {};
+  const sw = (k, off = 0) => Math.sin(walk + off) * k * amount;
+  // quadrúpede: passo cruzado (dianteira esquerda com traseira direita)
+  if (A.legFL) A.legFL.rotation.z = sw(0.55);
+  if (A.legBR) A.legBR.rotation.z = sw(0.5);
+  if (A.legFR) A.legFR.rotation.z = sw(0.55, Math.PI);
+  if (A.legBL) A.legBL.rotation.z = sw(0.5, Math.PI);
+  // bípede e aves: pernas alternadas, braços ao contrário
+  if (A.legL) A.legL.rotation.z = sw(0.6);
+  if (A.legR) A.legR.rotation.z = sw(0.6, Math.PI);
+  if (A.armL) A.armL.rotation.z = sw(0.45, Math.PI);
+  if (A.armR) A.armR.rotation.z = sw(0.45);
+  // inseto: trípode alternado
+  for (let i = 0; i < 3; i++) {
+    const l = A[`leg${i}L`];
+    const r = A[`leg${i}R`];
+    if (l) l.rotation.y = sw(0.45, i % 2 ? Math.PI : 0);
+    if (r) r.rotation.y = sw(0.45, i % 2 ? 0 : Math.PI);
+  }
+  if (A.tail) A.tail.rotation.y = Math.sin(t * 2.2) * 0.18 + Math.sin(walk) * 0.12 * amount;
+  if (flap != null) {
+    // asas: descida rápida e subida mais lenta, como uma batida de verdade
+    const f = Math.sin(flap) * 0.62 + Math.sin(flap * 2) * 0.12;
+    if (A.wingL) A.wingL.rotation.x = f;
+    if (A.wingR) A.wingR.rotation.x = -f;
+    const k = model.userData.bugWings ? 0.5 : 0.42;
+    if (A.featWingL) A.featWingL.rotation.x = Math.sin(flap) * k;
+    if (A.featWingR) A.featWingR.rotation.x = -Math.sin(flap) * k;
+  }
+}
+
 // ------------------------------------------------------------------------------------------------ montagem
 
 /** Modelo 3D de uma espécie (Group). Altura aproximada em unidades: ~1 a 2. */
@@ -624,6 +680,7 @@ export function buildCreature(speciesId, opts = {}) {
   B.skin = skinOf(sp);
   const a = fn(B, g, c, sp.plan === 'bird' ? flying : sp.feats, sp);
   B.skin = null;
+  a.feats = sp.feats;
   for (const f of sp.feats) if (FEATS[f] && f !== 'flame') FEATS[f](B, a, c, g);
   if (sp.feats.includes('flame')) FEATS.flame(B, a, c, g);
   const el = ELEMENTS[sp.types[0]];
@@ -646,6 +703,6 @@ export function buildCreature(speciesId, opts = {}) {
   }
   const scale = sp.legendary ? 1.25 : 1;
   group.scale.setScalar(scale);
-  group.userData = { float: !!a.float, species: sp.id };
+  Object.assign(group.userData, { float: !!a.float, species: sp.id, flap: !!(B.groups.wingL || B.groups.featWingL), bugWings: sp.plan === 'bug' });
   return group;
 }

@@ -14,6 +14,9 @@ const tmpColor = new THREE.Color();
 export class Builder {
   constructor() {
     this.parts = { std: [], gloss: [], glow: [], clear: [] };
+    this.main = this.parts;
+    /** Peças móveis (patas, asas, cauda): nome → { pivot, parts }. Ver group(). */
+    this.groups = {};
     /** Pele das peças foscas que vierem a seguir (null = lisa comum). Ver skin.js. */
     this.skin = null;
   }
@@ -39,18 +42,48 @@ export class Builder {
     return g;
   }
 
-  build() {
-    const group = new THREE.Group();
-    for (const [bucket, list] of Object.entries(this.parts)) {
+  /** Tudo o que fn() acrescentar vira uma peça móvel com esse nome, que gira em torno de pivot. */
+  group(name, pivot, fn) {
+    const prev = this.parts;
+    const g = (this.groups[name] ||= { pivot, parts: {} });
+    this.parts = g.parts;
+    try {
+      fn();
+    } finally {
+      this.parts = prev;
+    }
+  }
+
+  meshes(parts, into) {
+    for (const [bucket, list] of Object.entries(parts)) {
       if (!list.length) continue;
       const geo = merge(list);
       const skin = bucket.startsWith('skin:') ? bucket.slice(5) : null;
       const mesh = new THREE.Mesh(geo, skin ? skinMaterial(skin) : MATS[bucket]());
       mesh.castShadow = bucket !== 'glow' && bucket !== 'clear';
-      group.add(mesh);
+      into.add(mesh);
       // pelo: camadas de fios por cima do corpo
-      if (skin === 'fur') for (let k = 1; k <= FUR_SHELLS; k++) group.add(new THREE.Mesh(geo, skinMaterial('fur', k)));
+      if (skin === 'fur') for (let k = 1; k <= FUR_SHELLS; k++) into.add(new THREE.Mesh(geo, skinMaterial('fur', k)));
     }
+  }
+
+  build() {
+    const group = new THREE.Group();
+    this.meshes(this.main, group);
+    const anim = {};
+    for (const [name, g] of Object.entries(this.groups)) {
+      // a peça gira em volta do pivô; a malha fica no lugar original (a textura da pele não escorrega)
+      const piv = new THREE.Group();
+      piv.position.set(...g.pivot);
+      piv.name = name;
+      const inner = new THREE.Group();
+      inner.position.set(-g.pivot[0], -g.pivot[1], -g.pivot[2]);
+      this.meshes(g.parts, inner);
+      piv.add(inner);
+      group.add(piv);
+      anim[name] = piv;
+    }
+    group.userData.anim = anim;
     return group;
   }
 }

@@ -15,7 +15,7 @@ import { TRAINERS } from './world/trainers.js';
 import { runBattle } from './ui/battle.js';
 import { openStartMenu, hideMonCard } from './ui/menus.js';
 import { say, ask, choose, fade, banner, wait, setTextSpeed, closeDialog, esc, toast, saveCodePanel } from './ui/ui.js';
-import { createMon, healMon } from './battle/mon.js';
+import { createMon, healMon, maxHp, monName } from './battle/mon.js';
 import { SPECIES } from './data/species.js';
 import { ITEMS } from './data/items.js';
 import { creatureSVG } from './art/creatures.js';
@@ -324,6 +324,8 @@ class Game {
     const w = this.world;
     const p = w.player;
     const f = w.facing(p);
+    const fol = w.follower;
+    if (fol && !w.followerHidden() && fol.x === f.x && fol.y === f.y && !fol.moving) return this.talkFollower(fol);
     let npc = w.npcs.find((n) => n.x === f.x && n.y === f.y);
     if (!npc) {
       const ch = w.charAt(f.x, f.y);
@@ -343,6 +345,40 @@ class Game {
     if (item) return this.pickItem(item);
     const ch = w.charAt(f.x, f.y);
     if (ch && LEGEND[ch] && LEGEND[ch].water) return this.fish();
+  }
+
+  /** Conversa com a fera acompanhante: ela olha para você e reage conforme a vida e o lugar. */
+  talkFollower(fol) {
+    const mon = this.state.party.find((m) => m.uid === fol.uid);
+    if (!mon) return;
+    const p = this.world.player;
+    fol.dir = { up: 'down', down: 'up', left: 'right', right: 'left' }[p.dir];
+    if (fol.dir === 'left' || fol.dir === 'right') fol.face = fol.dir;
+    const name = monName(mon);
+    const sp = SPECIES[mon.species];
+    const hpK = mon.hp / Math.max(1, maxHp(mon));
+    const map = this.world.map;
+    let lines;
+    if (mon.hp <= 0) lines = [`${name} está desmaiado, mas quis vir junto mesmo assim. Que tal passar num Posto de Cura?`];
+    else if (hpK < 0.35) lines = [`${name} está cansado e se encosta em você…`, `${name} solta um gemidinho. Precisa descansar.`];
+    else if (mon.status) lines = [`${name} não parece muito bem. Será que está com algum problema de saúde?`];
+    else {
+      lines = [
+        `${name} pula de alegria ao te ver!`,
+        `${name} esfrega a cabeça na sua perna.`,
+        `${name} olha em volta, curioso com tudo.`,
+        `${name} está animado para a próxima aventura!`,
+        `${name} fareja o ar… parece que tem feras selvagens por perto.`,
+      ];
+      if (map.type === 'cave') lines.push(`${name} fica bem pertinho de você no escuro.`);
+      if (map.type === 'inside') lines.push(`${name} está tentando não derrubar nada aqui dentro.`);
+      if (sp && sp.types.includes('fogo')) lines.push(`${name} solta uma faísca de felicidade. Cuidado com o tapete!`);
+      if (sp && sp.types.includes('agua')) lines.push(`${name} te dá um borrifo de água de brincadeira.`);
+      if (sp && sp.plan === 'bird') lines.push(`${name} dá uma voltinha no ar e pousa no seu ombro.`);
+      if (mon.level >= 50) lines.push(`${name} estufa o peito, cheio de confiança.`);
+    }
+    Audio.sfx('blip');
+    return this.lockWhile(() => say(lines[Math.floor(Math.random() * lines.length)]));
   }
 
   faceEachOther(npc) {

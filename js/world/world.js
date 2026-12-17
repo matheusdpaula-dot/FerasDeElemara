@@ -2,6 +2,7 @@
 import { TS, LEGEND, buildAtlas, tileSource } from '../art/tiles.js';
 import { characterSheet, drawItemBall } from '../art/sprites.js';
 import { creatureSVG } from '../art/creatures.js';
+import { SPECIES } from '../data/species.js';
 import { gfxMode, onGfxChange, loadPortraits } from '../art/gfx.js';
 import { playerLook } from '../data/outfits.js';
 import { RODS } from '../data/rods.js';
@@ -115,10 +116,75 @@ export class World {
     if (!m) throw new Error(`mapa desconhecido: ${id}`);
     this.map = m;
     this.player = { x, y, px: x * TS, py: y * TS, dir, moving: false, t: 0, alt: false, hop: 0, turnT: 0, look: playerLook(this.st) };
+    this.follower = null;
+    this.placeFollower();
     this.npcs = [];
     this.hidden = new Set();
     this.refreshNpcs();
     this.buildSigns();
+  }
+
+  // ------------------------------------------------------------------ fera acompanhante
+
+  /** A fera que passeia com o jogador: a escolhida (state.follow) ou a primeira do time; null se desligado. */
+  followMon() {
+    const st = this.st;
+    if (!st || !st.party || !st.party.length || st.followOff) return null;
+    return st.party.find((m) => m.uid === st.follow) || st.party[0];
+  }
+
+  /** Põe a fera logo atrás do jogador (ou no mesmo ladrilho, escondida, se atrás não der). */
+  placeFollower() {
+    const mon = this.followMon();
+    const p = this.player;
+    if (!mon || !p) return (this.follower = null);
+    let fx = p.x - DX[p.dir];
+    let fy = p.y - DY[p.dir];
+    if (!this.inBounds(fx, fy) || !this.walkable(fx, fy, p) || this.occupied(fx, fy)) {
+      fx = p.x;
+      fy = p.y;
+    }
+    this.follower = { x: fx, y: fy, px: fx * TS, py: fy * TS, dir: p.dir, face: p.dir === 'right' ? 'right' : 'left', moving: false, t: 0, alt: false, hop: 0, look: 'mon:' + mon.species, uid: mon.uid, shiny: !!mon.shiny, follower: true };
+  }
+
+  /** Confere se a fera mudou (troca no time, desmaio, opção desligada) e acompanha o jogador. */
+  syncFollower() {
+    const mon = this.followMon();
+    if (!mon) return (this.follower = null);
+    const f = this.follower;
+    if (!f) return this.placeFollower();
+    if (f.uid !== mon.uid || f.look !== 'mon:' + mon.species) {
+      f.uid = mon.uid;
+      f.look = 'mon:' + mon.species;
+      f.shiny = !!mon.shiny;
+    }
+  }
+
+  /** Quando o jogador dá um passo, a fera anda para o ladrilho de onde ele saiu. */
+  followStep(tx, ty, dur, hop) {
+    const f = this.follower;
+    if (!f) return;
+    // longe demais (teleporte, cena): reaparece atrás
+    if (Math.abs(f.x - tx) + Math.abs(f.y - ty) > 1) {
+      f.x = tx;
+      f.y = ty;
+      f.px = tx * TS;
+      f.py = ty * TS;
+      return;
+    }
+    if (f.x === tx && f.y === ty) return;
+    const dx = tx - f.x;
+    const dy = ty - f.y;
+    f.dir = dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
+    if (dx) f.face = dx > 0 ? 'right' : 'left';
+    this.startMove(f, tx, ty, dur, hop);
+  }
+
+  /** A fera está escondida embaixo do jogador (acabou de entrar num lugar apertado). */
+  followerHidden() {
+    const f = this.follower;
+    const p = this.player;
+    return !f || (!f.moving && f.x === p.x && f.y === p.y);
   }
 
   /** Letreiros com o nome de cada prédio, em cima do telhado (texto nítido, em HTML por cima do mapa). */
@@ -238,8 +304,10 @@ export class World {
     this.bumpT = Math.max(0, this.bumpT - dt);
     for (const e of this.emotes) e.t -= dt;
     this.emotes = this.emotes.filter((e) => e.t > 0);
-    // pessoas
+    // pessoas e a fera acompanhante
     for (const n of this.npcs) this.stepEntity(n, dt);
+    this.syncFollower();
+    if (this.follower) this.stepEntity(this.follower, dt);
     if (!this.g.locked) this.updateWander(dt);
     // jogador
     if (p.moving) {
@@ -292,6 +360,11 @@ export class World {
   }
 
   startMove(e, nx, ny, dur, hop = false) {
+    if (e === this.player && this.follower) {
+      const ox = e.x;
+      const oy = e.y;
+      queueMicrotask(() => this.followStep(ox, oy, dur, false));
+    }
     e.fx = e.x;
     e.fy = e.y;
     e.x = nx;
@@ -436,13 +509,14 @@ export class World {
 
   // --------------------------------------------------------------------------------- desenho
 
-  monImage(id) {
-    if (!this.monImgs[id]) {
+  monImage(id, o = {}) {
+    const key = `${id}|${o.back ? 1 : 0}|${o.wing || 0}|${o.shiny ? 1 : 0}`;
+    if (!this.monImgs[key]) {
       const img = new Image();
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(creatureSVG(id));
-      this.monImgs[id] = img;
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(creatureSVG(id, o));
+      this.monImgs[key] = img;
     }
-    return this.monImgs[id];
+    return this.monImgs[key];
   }
 
   borderSrc(ch, frame) {
@@ -511,7 +585,9 @@ export class World {
       drawItemBall(ctx, it.x * TS - cx, it.y * TS - cy, this.time * 1000);
     }
     // pessoas e jogador, de cima para baixo
-    const ents = [...this.npcs, p].sort((a, b) => a.py - b.py);
+    const ents = [...this.npcs, p];
+    if (this.follower && !this.followerHidden()) ents.push(this.follower);
+    ents.sort((a, b) => a.py - b.py || (a.follower ? -1 : b.follower ? 1 : 0));
     for (const e of ents) this.drawEntity(e, cx, cy);
     // grama alta por cima das pernas
     for (const e of ents) {
@@ -732,11 +808,30 @@ export class World {
     if (x < -24 || y < -24 || x > VW * TS + 8 || y > VH * TS + 8) return;
     const look = e.look;
     if (typeof look === 'string' && look.startsWith('mon:')) {
-      const img = this.monImage(look.slice(4));
-      const bob = Math.round(Math.sin(this.time * 3) * 1);
-      ctx.fillStyle = 'rgba(0,0,0,0.2)';
-      ctx.fillRect(x + 1, y + 13, 14, 3);
-      if (img.complete && img.naturalWidth) ctx.drawImage(img, x - 8, y - 14 + bob, 32, 32);
+      const id = look.slice(4);
+      const sp = SPECIES[id];
+      const flyer = sp && (sp.feats.includes('wings') || (sp.plan === 'bird' && (sp.growth >= 0.85 || sp.legendary || (sp.types.includes('vento') && sp.growth >= 0.5)))) || (sp && ['wisp', 'fish'].includes(sp.plan));
+      const flaps = sp && (sp.feats.includes('wings') || sp.plan === 'bird');
+      // asas: dois quadros alternando (cima/baixo); andar: pulinho e balanço a cada passo
+      const wing = flaps ? (Math.floor(this.time * (flyer ? 9 : 4)) % 2 ? 40 : 0) : 0;
+      const back = e.follower ? e.face === 'right' : false;
+      const img = this.monImage(id, { back, wing: flaps && (flyer || e.moving) ? wing : 0, shiny: e.shiny });
+      const k = e.moving ? Math.min(1, e.t) : 0;
+      const step = e.moving ? Math.abs(Math.sin(k * Math.PI)) : 0;
+      const hover = flyer ? 5 + Math.sin(this.time * 3) * 2 : 0;
+      const bob = flyer ? 0 : e.moving ? -step * 2.5 : Math.sin(this.time * 3) * 0.6;
+      const sz = e.follower ? 28 : 32;
+      ctx.fillStyle = `rgba(0,0,0,${flyer ? 0.12 : 0.2})`;
+      ctx.beginPath();
+      ctx.ellipse(x + 8, y + 14, flyer ? 5 : 7, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (img.complete && img.naturalWidth) {
+        ctx.save();
+        ctx.translate(x + 8, y + 15 - hover + bob - Math.round(e.hop || 0));
+        if (e.moving && !flyer) ctx.rotate((back ? 1 : -1) * Math.sin(k * Math.PI * 2) * 0.08);
+        ctx.drawImage(img, -sz / 2, -sz + 4, sz, sz);
+        ctx.restore();
+      }
       return;
     }
     if (look === 'none') return;

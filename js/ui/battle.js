@@ -14,6 +14,7 @@ import { Input } from '../engine/input.js';
 import { Audio } from '../engine/audio.js';
 import { choose, promptText, paginate, esc, wait } from './ui.js';
 import * as Menus from './menus.js';
+import { BattleFX, elementFX, REACT } from './battlefx.js';
 
 const BGS = ['grass', 'forest', 'beach', 'cave', 'mountain', 'snow', 'desert', 'ruins', 'swamp', 'volcano', 'inside', 'temple'];
 const CHAR_MS = [0, 34, 17, 5]; // atraso por letra conforme options.textSpeed (1 lento … 3 rápido)
@@ -286,6 +287,7 @@ class BattleScreen {
     const q = (s) => root.querySelector(s);
     this.field = q('.bt-field');
     this.fx = q('.bt-fx');
+    this.pfx = new BattleFX(this.fx);
     this.plat = { player: q('.bt-plat.player'), enemy: q('.bt-plat.enemy') };
     this.trainerEl = { player: q('.bt-trainer.player'), enemy: q('.bt-trainer.enemy') };
     this.monEl = { player: q('.bt-mon.player'), enemy: q('.bt-mon.enemy') };
@@ -386,7 +388,7 @@ class BattleScreen {
       te.classList.remove('gone');
       this.trainerOn.enemy = true;
     } else if (this.enemy[0]) {
-      this.sprite.enemy.innerHTML = creatureSVG(this.enemy[0].species);
+      this.sprite.enemy.innerHTML = creatureSVG(this.enemy[0].species, { anim: true });
       this.monEl.enemy.classList.remove('gone');
     }
     root.classList.remove('pre');
@@ -1203,52 +1205,26 @@ class BattleScreen {
     setTimeout(() => r.remove(), 650);
   }
 
-  /** Rastro de partículas ao longo do arco de um projétil. */
-  trail(a, b, lift, color, dur) {
-    const steps = 9;
-    for (let k = 1; k < steps; k++) {
-      const t = k / steps;
-      const x = a.x + (b.x - a.x) * t;
-      const y = a.y + (b.y - a.y) * t + lift * 4 * t * (1 - t);
-      this.spawn({ x, y, w: a.w * 0.25, h: a.h * 0.25, W: a.W, d: t * dur * 0.9 }, { shape: 'dot', motion: 'puff', n: 2, size: 2.2, colors: [color, '#ffffff'], dur: 420 });
-    }
-  }
-
   flash(color = '#ffffff', strong = false) {
     this.flashEl.style.setProperty('--flash', color);
     restart(this.flashEl, strong ? 'on-strong' : 'on');
   }
 
-  elementFx(side, elId, soft = false) {
-    const cfg = ELFX[elId] || ELFX.comum;
-    for (const p of cfg.parts) this.spawn(side, soft ? { ...p, n: Math.max(2, Math.ceil(p.n / 2)) } : p);
-    if (cfg.flash && !soft) this.flash(cfg.flash);
-    return wait(soft ? 380 : 480);
+  /** Centro da fera com a altura do chão (para gotas e pedras quicarem). */
+  fxPoint(side) {
+    const c = this.center(side);
+    const R = this.root.getBoundingClientRect();
+    const r = this.monEl[side].getBoundingClientRect();
+    c.floor = r.bottom - R.top - r.height * 0.04;
+    return c;
   }
 
-  async projectile(from, to, elId, soft) {
-    const a = this.center(from);
-    const b = this.center(to);
-    const E = ELEMENTS[elId] || ELEMENTS.comum;
-    const p = el('i', `bt-proj ${soft ? 'soft' : ''}`);
-    p.style.cssText = `--c:${E.color};--c2:${E.dark};left:${a.x}px;top:${a.y}px`;
-    this.fx.appendChild(p);
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const lift = -Math.abs(dx) * 0.12;
-    this.trail(a, b, lift, E.color, soft ? 460 : 380);
-    const { done } = animate(
-      p,
-      [
-        { transform: 'translate(0px, 0px) scale(0.3)', opacity: 0 },
-        { transform: `translate(${dx * 0.1}px, ${dy * 0.1 + lift * 0.4}px) scale(1)`, opacity: 1, offset: 0.18 },
-        { transform: `translate(${dx * 0.55}px, ${dy * 0.55 + lift}px) scale(1.1)`, opacity: 1, offset: 0.6 },
-        { transform: `translate(${dx}px, ${dy}px) scale(1.35)`, opacity: 0.9 },
-      ],
-      { duration: soft ? 460 : 380, easing: 'ease-in', fill: 'forwards' },
-    );
-    await done;
-    p.remove();
+  /** Reação do alvo ao elemento (brilho de fogo, choque, congelar, escurecer…). */
+  react(side, elId, k = 1) {
+    const f = REACT[elId] || REACT.comum;
+    const m = this.monEl[side];
+    if (!m.animate) return;
+    m.animate([{ filter: 'none' }, { filter: f, offset: 0.15 }, { filter: f, offset: 0.55 }, { filter: 'none' }], { duration: 520 + 300 * k, easing: 'ease-out' });
   }
 
   async attackAnim(side, e, missed) {
@@ -1257,43 +1233,55 @@ class BattleScreen {
     const cat = e.cat || mv.cat;
     const target = this.other(side);
     const spr = this.sprite[side];
+    const F = elementFX(elId);
+    this.pfx.resize();
+    const a = this.fxPoint(side);
+    const b = this.fxPoint(target);
     if (cat === 'est' && (mv.self || mv.heal)) {
       const E = ELEMENTS[elId] || ELEMENTS.comum;
+      F.cast(this.pfx, a, a);
       this.spawn(side, { shape: 'ring', motion: 'ring', n: 2, size: 12, colors: [E.color], dur: 650 });
       await cssAnim(spr, 'a-charge', 520);
       return;
     }
     if (cat === 'fis') {
       restart(spr, side === 'player' ? 'a-lunge-p' : 'a-lunge-e');
-      const c0 = this.center(side);
-      this.spawn({ ...c0, dir: side === 'player' ? 1 : -1 }, { shape: 'streak', motion: 'streak', n: 6, size: 7, colors: ['#ffffff', '#f1f5f9'], dur: 320 });
+      F.cast(this.pfx, a, b);
+      this.spawn({ ...a, dir: side === 'player' ? 1 : -1 }, { shape: 'streak', motion: 'streak', n: 6, size: 7, colors: ['#ffffff', '#f1f5f9'], dur: 320 });
       await wait(190);
       if (missed) cssAnim(this.sprite[target], 'a-dodge', 480);
       else {
         const E = ELEMENTS[elId] || ELEMENTS.comum;
         this.impact(target, E.color);
         this.spawn(target, { shape: 'slash', motion: 'slash', n: 2, size: 10, colors: ['#ffffff', E.color], dur: 420 });
-        this.elementFx(target, elId);
+        F.impact(this.pfx, b, 0.8, a);
+        this.react(target, elId, 0.8);
       }
       await wait(330);
       spr.classList.remove('a-lunge-p', 'a-lunge-e');
-      await wait(missed ? 200 : 180);
+      await wait(missed ? 200 : 260);
       return;
     }
     const E = ELEMENTS[elId] || ELEMENTS.comum;
+    const soft = cat === 'est';
     spr.style.setProperty('--glow', E.color);
-    this.spawn(side, { shape: 'spark', motion: 'converge', n: 8, size: 2.4, colors: [E.color, '#ffffff'], dur: 320 });
-    await cssAnim(spr, 'a-charge', 300);
+    F.cast(this.pfx, a, b);
+    await cssAnim(spr, 'a-charge', 360);
     Audio.sfx('jump');
+    const dur = soft ? 0.5 : 0.46;
     if (missed) {
       cssAnim(this.sprite[target], 'a-dodge', 480);
-      await this.projectile(side, target, elId, cat === 'est');
+      // erra: o golpe passa por cima do alvo e some
+      const miss = { ...b, x: b.x + (b.x - a.x) * 0.35, y: b.y - b.h * 0.6 };
+      await F.travel(this.pfx, a, miss, dur);
       await wait(200);
       return;
     }
-    await this.projectile(side, target, elId, cat === 'est');
-    if (cat !== 'est') this.impact(target, E.color);
-    await this.elementFx(target, elId, cat === 'est');
+    await F.travel(this.pfx, a, b, dur);
+    F.impact(this.pfx, b, soft ? 0.5 : 1, a);
+    this.react(target, elId, soft ? 0.5 : 1);
+    if (!soft && (ELFX[elId] || ELFX.comum).flash) this.flash((ELFX[elId] || ELFX.comum).flash);
+    await wait(soft ? 380 : 440);
   }
 
   async hitAnim(side, eff, crit) {
@@ -1422,7 +1410,7 @@ class BattleScreen {
       }, 520);
       await wait(200);
     }
-    spr.innerHTML = creatureSVG(mon.species, { back: side === 'player' });
+    spr.innerHTML = creatureSVG(mon.species, { back: side === 'player', anim: true });
     spr.className = 'bt-sprite';
     const { W, H, u } = this.rootSize();
     const c = this.center(side);
@@ -1627,6 +1615,7 @@ function uselessReason(item, mon) {
  */
 export async function runBattle(game, opts = {}) {
   const screen = new BattleScreen(game, opts);
+  if (typeof window !== 'undefined' && window.__elemara) window.__elemara.battle = screen; // depuração
   try {
     return await screen.run();
   } catch (err) {

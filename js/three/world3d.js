@@ -5,7 +5,7 @@ import { THREE, Builder, GEO, mat, between, roundedBox, extruded, starPts, mix, 
 import { TS, LEGEND, tileSource } from '../art/tiles.js';
 import { MAPS } from '../world/maps.js';
 import { buildHuman, poseHuman } from './human3d.js';
-import { buildCreature } from './creature3d.js';
+import { buildCreature, poseCreature } from './creature3d.js';
 import { SQ_BY_ID } from '../data/sidequests.js';
 import { RODS } from '../data/rods.js';
 
@@ -679,10 +679,11 @@ export class World3D {
     if (typeof look === 'string' && look.startsWith('mon:')) {
       const c = lowDetail(() => buildCreature(look.slice(4)));
       c.rotation.y = -Math.PI / 2; // o modelo olha para +X; aqui "baixo" é olhar para a câmera
-      c.scale.multiplyScalar(1.15);
+      c.scale.multiplyScalar(e.follower ? 0.95 : 1.15);
       obj = new THREE.Group();
       obj.add(c);
       obj.userData.float = c.userData.float;
+      obj.userData.creature = c;
     } else if (look === 'none') {
       obj = new THREE.Group();
     } else {
@@ -853,7 +854,7 @@ export class World3D {
     const stamp = ++this.stamp;
     const st = w.st;
     const fl = (st && st.flags) || {};
-    const list = w.npcs;
+    const list = w.follower && !w.followerHidden() ? [...w.npcs, w.follower] : w.npcs;
     for (let i = 0; i <= list.length; i++) {
       const e = i < list.length ? list[i] : p;
       const known = this.ents.has(e);
@@ -877,9 +878,15 @@ export class World3D {
         this.poseFishing(e, rec, dt, time);
         if (e.fishing) shadow = true;
       }
-      else if (o.userData.float) {
-        o.position.y = 0.15 + Math.sin(time * 2.4) * 0.06;
-        shadow = true;
+      else if (o.userData.creature) {
+        // feras no mapa: patas, asas e cauda animadas; flutuantes pairam
+        const c = o.userData.creature;
+        const ph = time + e.x * 0.31 + e.y * 0.53;
+        const walking = !!(e.moving || e.hop);
+        poseCreature(c, { walk: time * 11, amount: walking ? 1 : 0, flap: c.userData.flap || c.userData.bugWings ? time * (c.userData.bugWings ? 30 : 10) : null, t: ph });
+        if (o.userData.float) o.position.y = 0.15 + Math.sin(time * 2.4) * 0.06;
+        else o.position.y = walking ? Math.abs(Math.sin(time * 11)) * 0.06 : 0;
+        if (walking || o.userData.float || c.userData.flap) shadow = true;
       }
       if (rec.mark) {
         const q = rec.q;

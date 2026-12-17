@@ -1020,3 +1020,14 @@
 @keyframes bt-breathe3d { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.025, 0.975) translateY(1%); } }
 .bt-trainer img.bt-person3d { position: relative; width: 100%; height: 100%; display: block; object-fit: contain; z-index: 1; }
 @media (prefers-reduced-motion: reduce) { .bt-sprite img.crt3d { animation: none; } }
+
+/* fera voadora em 3D: tira de quadros com as asas batendo */
+.crt-flap { display: block; width: 100%; height: 100%; background-repeat: no-repeat; background-size: calc(var(--n) * 100%) 100%; background-position: 0 0; animation: crt-flap 0.62s steps(var(--n), jump-none) infinite; }
+.crt-flap.flap-bug { animation-duration: 0.2s; }
+@keyframes crt-flap { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+.bt-sprite .crt-flap { transform-origin: 50% 92%; animation: crt-flap 0.62s steps(var(--n), jump-none) infinite, bt-hover3d 2.4s ease-in-out infinite; }
+.bt-sprite .crt-flap.flap-bug { animation-duration: 0.2s, 2.4s; }
+@keyframes bt-hover3d { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4%; } }
+
+/* partículas dos golpes (canvas) */
+.bt-cv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

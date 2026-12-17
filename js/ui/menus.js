@@ -417,11 +417,23 @@ export function openParty(game, opts = {}) {
             render();
             return;
           }
-          const v = await subMenu(['Ficha', 'Trocar ordem', 'Voltar'], esc(monName(mon)));
+          const walking = game.world && game.world.follower && game.world.follower.uid === mon.uid;
+          const v = await subMenu(['Ficha', 'Trocar ordem', walking ? 'Parar de passear' : 'Passear comigo', 'Voltar'], esc(monName(mon)));
           if (v === 0) await openSummary(game, mon, { list: party, index: i });
           else if (v === 1) {
             if (party.length < 2) return toast('Só tem uma fera no time!');
             swapFrom = i;
+          } else if (v === 2) {
+            if (walking) {
+              game.state.followOff = true;
+              toast(`${monName(mon)} voltou para a orbe.`);
+            } else {
+              game.state.follow = mon.uid;
+              game.state.followOff = false;
+              toast(`${monName(mon)} vai passear com você!`);
+            }
+            Audio.sfx('select');
+            game.save();
           }
           render();
           return;
@@ -1055,6 +1067,7 @@ export function openOptions(game) {
     { key: 'sfx', label: 'Efeitos sonoros' },
     { key: 'guide', label: 'Seta de objetivo' },
     { key: 'gfx', label: 'Gráficos' },
+    { key: 'follow', label: 'Fera acompanhante' },
     { key: 'backup', label: 'Cópia do save' },
     { key: 'restore', label: 'Colar save' },
     { key: 'done', label: 'Pronto' },
@@ -1065,6 +1078,7 @@ export function openOptions(game) {
     if (k === 'sfx') return `<span class="m-opt m-tog ${o.sfx ? 'on' : ''}">${o.sfx ? 'Ligados' : 'Desligados'}</span>`;
     if (k === 'guide') return `<span class="m-opt m-tog ${o.guide !== false ? 'on' : ''}">${o.guide !== false ? 'Ligada' : 'Desligada'}</span>`;
     if (k === 'gfx') return `<span class="m-opt m-tog ${gfxMode() === '3d' ? 'on' : ''}">${gfxMode() === '3d' ? '3D' : 'Clássico'}</span>`;
+    if (k === 'follow') return `<span class="m-opt m-tog ${!st.followOff ? 'on' : ''}">${!st.followOff ? 'Ligada' : 'Desligada'}</span>`;
     return '';
   };
   const apply = () => {
@@ -1077,6 +1091,7 @@ export function openOptions(game) {
     else if (k === 'music' || k === 'sfx') o[k] = !o[k];
     else if (k === 'guide') o.guide = o.guide === false;
     else if (k === 'gfx') toggleGfx();
+    else if (k === 'follow') st.followOff = !st.followOff;
     else return;
     apply();
     Audio.sfx('select');
@@ -1094,6 +1109,7 @@ export function openOptions(game) {
         music: 'Liga ou desliga as músicas do jogo.',
         sfx: 'Liga ou desliga os sons de botões, golpes e passos.',
         guide: 'Mostra uma seta no mapa apontando para o próximo objetivo (e para a saída certa).',
+        follow: 'Uma fera do time anda atrás de você pelo mapa. Para escolher qual, abra o Time, toque na fera e escolha “Passear comigo”.',
         gfx: webglAvailable() ? '3D: mundo, pessoas e feras em modelos 3D. Clássico: o visual em pixel art, mais leve para aparelhos antigos.' : 'Este aparelho não tem suporte a 3D; o jogo usa o visual clássico.',
         backup: 'Gera um código com todo o seu jogo. Copie e guarde (Notas, WhatsApp) antes de reinstalar o app ou trocar de celular.',
         restore: 'Cola um código copiado antes e troca o jogo deste aparelho por ele.',
@@ -1121,6 +1137,7 @@ export function openOptions(game) {
       if (k === 'textSpeed') o.textSpeed = (o.textSpeed % 3) + 1;
       else if (k === 'guide') o.guide = o.guide === false;
       else if (k === 'gfx') toggleGfx();
+      else if (k === 'follow') st.followOff = !st.followOff;
       else o[k] = !o[k];
       apply();
       api.render();
