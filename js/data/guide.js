@@ -86,7 +86,17 @@ Object.assign(S, {
   as_maris: { text: 'Desafie a Ás Maris na ponta do píer da Costa Estelar (leste da Vila Celeste).', where: 'Costa Estelar', done: (st) => beat(st, 'as_maris'), target: { map: 'costa_estelar', npc: 'maris' } },
   as_astra: { text: 'Enfrente a Soberana Astra na Arena Celeste, na Cidade Áurea.', where: 'Arena Celeste', done: (st) => beat(st, 'as_astra'), target: { map: 'arena_celeste', npc: 'astra' } },
 });
+Object.assign(S, {
+  cometa_lia: { text: 'A Lia chegou ao Vale! Fale com ela na praça da Vila Celeste.', where: 'Vila Celeste', done: (st) => f(st, 'cometa_lia'), target: { map: 'vila_celeste', npc: 'lia_vale' } },
+  cometa_gruta: { text: 'Expulse os Caçadores de Estrelas da Gruta de Cristal (fundo da Floresta Anciã) e vença o Capitão Pólux.', where: 'Gruta de Cristal', done: (st) => f(st, 'cometa_gruta'), target: { map: 'gruta_cristal', npc: 'polux' } },
+  cometa_vega: { text: 'Impeça a Comandante Vega no topo do Cume da Aurora, antes que o cometa chegue!', where: 'Cume da Aurora', done: (st) => f(st, 'cometa_vega'), target: { map: 'cume_aurora', npc: 'vega' } },
+  caudastra: { text: 'Caudastra, a fera-cometa, pousou no lago de gelo do Cume da Aurora. Vá até ela.', where: 'Cume da Aurora', done: (st) => f(st, 'caudastra'), target: { map: 'cume_aurora', npc: 'caudastra' } },
+  lia_aurea: { text: 'A Lia espera você na praça da Cidade Áurea para a revanche.', where: 'Cidade Áurea', done: (st) => f(st, 'cometa_fim'), target: { map: 'cidade_aurea', npc: 'lia_aurea' } },
+});
 const LIGA = ['vale', 'as_verdana', 'as_boreas', 'as_maris', 'as_astra'];
+const COMETA = ['cometa_lia', 'cometa_gruta', 'cometa_vega', 'caudastra', 'lia_aurea'];
+// ordem da seta no Vale: história e Liga entrelaçadas, como o caminho pelo mapa
+const VALE = ['vale', 'cometa_lia', 'as_verdana', 'cometa_gruta', 'as_boreas', 'cometa_vega', 'caudastra', 'as_maris', 'as_astra', 'lia_aurea'];
 for (const l of ALL_NEW) S[l.id] = { text: l.hint, where: l.where, done: (st) => f(st, l.id), target: { map: l.map, npc: l.id } };
 
 // ------------------------------------------------------------------ passos das missões dos lugares
@@ -194,6 +204,7 @@ export function questSteps(id, st) {
     case 'q_lendas2': return legendSteps(st);
     case 'q_criador': return pick(CREATOR.id);
     case 'q_celeste': return pick(...LIGA);
+    case 'q_cometa': return pick(...COMETA);
     case 'q_cartas': return pick('cartas_falar', 'carta1', 'carta2', 'carta3', 'cartas_dar');
     case 'q_pesca': return pick('pesca_pegar', 'pesca_dar');
     case 'q_tico': return pick('tico_fogo', 'tico_dar');
@@ -226,7 +237,7 @@ export function mainObjective(st) {
   // depois da Torre: lendas que faltam
   for (const k of ['terravox', 'voltempest', 'solarion', 'abismara']) if (!S[k].done(st)) return { key: k, quest: 'q_lendas', ...S[k] };
   // o Vale Celeste e a Liga Celeste
-  for (const k of LIGA) if (!S[k].done(st)) return { key: k, quest: 'q_celeste', ...S[k] };
+  for (const k of VALE) if (!S[k].done(st)) return { key: k, quest: LIGA.includes(k) ? 'q_celeste' : 'q_cometa', ...S[k] };
   // lendas esquecidas que já despertaram e, por fim, a lenda criadora
   for (const l of ALL_NEW) if (legendAwake(st, l)) return { key: l.id, quest: l.id === CREATOR.id ? 'q_criador' : 'q_lendas2', ...S[l.id] };
   return null;

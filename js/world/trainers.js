@@ -1128,5 +1128,5 @@ export function trainerPrize(t) {
 
 // Chefes (rivais, Guardiões, comandantes do Eclipse e Mestres) escolhem o golpe certo com mais frequência.
 for (const [id, t] of Object.entries(TRAINERS)) {
-  if (/^(lia|g_|m_|as_)/.test(id) || ['mo_sargento', 'rasgo1', 'rasgo2', 'cinza', 'nyx'].includes(id)) t.boss = true;
+  if (/^(lia|g_|m_|as_)/.test(id) || ['cc_polux', 'cc_vega'].includes(id) || ['mo_sargento', 'rasgo1', 'rasgo2', 'cinza', 'nyx'].includes(id)) t.boss = true;
 }

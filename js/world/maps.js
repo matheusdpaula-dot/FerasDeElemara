@@ -92,6 +92,8 @@ function build(def) {
     const missing = Object.keys(def.npcs || {}).filter((k) => !npcs.some((n) => n.mark === k));
     if (missing.length) throw new Error(`mapa ${def.id}: pessoas definidas mas não marcadas: ${missing.join(',')}`);
   }
+  // pessoas postas por coordenada (sem marca no desenho), como as da história do Vale Celeste
+  for (const n of def.people || []) npcs.push({ dir: 'down', ...n, mark: '+' });
   // missões dos lugares: pessoas e itens postos por coordenada (sem marca no desenho)
   for (const q of SIDEQUESTS) {
     if (q.map === def.id) npcs.push({ id: q.id, name: q.npc.name, look: q.npc.look, dir: q.npc.dir || 'down', talk: q.id, x: q.npc.x, y: q.npc.y, mark: '+' });

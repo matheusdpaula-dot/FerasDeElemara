@@ -98,6 +98,11 @@ export const QUESTS = {
     desc: 'No Vale Celeste, a leste do Planalto dos Mestres, a Liga Celeste desafia quem já venceu a Torre: três Ases e a Soberana Astra.',
     done: 'Você venceu a Soberana Astra e se tornou a estrela da Liga Celeste!',
   },
+  q_cometa: {
+    title: 'O Cometa de Cem Anos',
+    desc: 'O Cometa de Cem Anos vai passar pelo Vale Celeste, e os Caçadores de Estrelas querem prendê-lo para sempre. Ajude a Lia a impedir!',
+    done: 'O cometa passou livre pelo céu do Vale, os Caçadores de Estrelas acabaram e a Lia ganhou a melhor revanche da vida dela. Perdendo.',
+  },
   q_criador: {
     title: 'A lenda criadora',
     desc: 'Dizem que quem encontrar as dez lendas de Elemara vai conhecer Elemarion, a fera que criou o mundo. Ela espera onde tudo começou.',

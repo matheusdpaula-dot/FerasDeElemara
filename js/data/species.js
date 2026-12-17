@@ -117,6 +117,8 @@ const LINES = [
     d: ['Espírito do primeiro amanhecer. Pinta o céu de rosa toda manhã.'] },
   { n: ['Elemarion'], t: ['comum', 'luz'], plan: 'quad', pal: ['#f8fafc', '#6366f1', '#facc15'], f: ['mane', 'halo', 'crystal', 'wings', 'stars'], role: 'leg', tier: 1.1,
     d: ['A lenda criadora. Dizem que Elemara inteira nasceu de um sonho dela.'] },
+  { n: ['Caudastra'], t: ['luz', 'gelo'], plan: 'wisp', pal: ['#e0f2fe', '#4f46e5', '#fde047'], f: ['tail', 'stars', 'frost', 'crest'], role: 'leg',
+    d: ['A fera-cometa. Passa pelo céu do Vale Celeste a cada cem anos e deixa um rastro de gelo brilhante.'] },
 ];
 
 const ROLE = {

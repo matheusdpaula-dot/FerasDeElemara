@@ -112,6 +112,10 @@ export const LOOKS = {
   celeste: { h: '#bae6fd', s: '#f6cfae', c: '#fef9c3', p: '#0ea5e9', b: '#0369a1', long: true },
   ferro: { h: '#374151', s: '#c98a5f', c: '#94a3b8', p: '#334155', b: '#0f172a' },
   umbra: { h: '#1e1b4b', s: '#e9d5ff', c: '#581c87', p: '#3b0764', b: '#0f172a', long: true },
+  // Caçadores de Estrelas (Vale Celeste)
+  cacador: { h: '#1e1b4b', s: '#e8b48a', c: '#312e81', p: '#0f172a', b: '#facc15', hat: '#facc15', outfit: { hat: 'visor', a: '#facc15' } },
+  polux: { h: '#7c2d12', s: '#c98a5f', c: '#1e1b4b', p: '#0f172a', b: '#facc15', hat: '#fbbf24', outfit: { hat: 'helmet', a: '#fbbf24', cape: '#312e81' } },
+  vega: { h: '#c4b5fd', s: '#f2c49b', c: '#0f172a', p: '#1e1b4b', b: '#facc15', long: true, hat: '#fde047', outfit: { hat: 'star', a: '#fde047', cape: '#4c1d95', glow: '#c4b5fd' } },
   // Liga Celeste (Vale Celeste)
   as_verdana: { h: '#166534', s: '#e8b48a', c: '#16a34a', p: '#14532d', b: '#422006', long: true, hat: '#facc15', outfit: { hat: 'circlet', a: '#facc15', cape: '#15803d', robe: true } },
   as_boreas: { h: '#e2e8f0', s: '#f2c49b', c: '#bae6fd', p: '#1e3a8a', b: '#0f172a', hat: '#e0f2fe', outfit: { hat: 'helmet', a: '#e0f2fe', cape: '#60a5fa' } },

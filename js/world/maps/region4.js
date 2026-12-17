@@ -64,6 +64,9 @@ export const REGION4 = [
         ],
       },
     },
+    people: [
+      { id: 'fotografo', name: 'Fotógrafo Clique', look: 'man', x: 23, y: 6, dir: 'left', talk: ['Estou esperando a nuvem perfeita para a foto perfeita. Já tirei 900 fotos. Todas de nuvens imperfeitas.', 'Se você ver uma nuvem em forma de fera, me avisa! Ontem vi uma em forma de pastel. Não conta.'] },
+    ],
     items: [{ item: 'pocaomax', n: 1 }, { item: 'elixir', n: 1, hidden: true }],
     signs: [
       'TRILHA DAS NUVENS\n← Planalto dos Mestres   → Vila Celeste\n“Cuidado: as nuvens daqui mordem. Mentira. Mas fazem cócegas.”',
@@ -121,10 +124,7 @@ export const REGION4 = [
         name: 'Guarda Nuvem',
         look: 'guard',
         dir: 'down',
-        talk: [
-          'A Liga Celeste tem três Ases: Verdana, na Floresta Anciã; Bóreas, no Cume da Aurora; e Maris, na Costa Estelar.',
-          'Vença os três e a Soberana Astra te recebe na Arena Celeste, lá na Cidade Áurea. Boa sorte! Leve lanche.',
-        ],
+        talk: 'guarda_nuvem',
       },
       2: {
         id: 'lua',
@@ -141,13 +141,13 @@ export const REGION4 = [
         name: 'Ancião Celso',
         look: 'oldman',
         dir: 'up',
-        talk: [
-          'Você é aquela Lenda de Elemara? Hm. Mais baixinha do que eu imaginava. Ou eu estou mais alto.',
-          'Antigamente o Vale era escondido atrás das nuvens. Só quem vencia a Torre conseguia enxergar a trilha.',
-          'Agora você enxerga. Isso quer dizer que tem muita coisa nova para você ver. Vá com calma. E vá longe.',
-        ],
+        talk: 'celso',
       },
     },
+    people: [
+      { id: 'lia_vale', name: 'Lia', look: 'lia', x: 11, y: 9, dir: 'right', talk: 'lia_vale', if: ['vale_visto', '!cometa_lia'] },
+      { id: 'polux_vila', name: 'Pólux', look: 'polux', x: 12, y: 5, dir: 'down', if: 'cometa_vega', talk: ['Ah… é você. Sou o Pólux. Ex-Capitão. Agora sou só o Pólux, que devolve cristais.', 'A Vega me mandou ajudar a vila para compensar a bagunça. Hoje eu varri a praça. Duas vezes. Gostei, sabia?'] },
+    ],
     items: [{ item: 'curatotal', n: 2, hidden: true }],
     signs: ['VILA CELESTE\nA vila mais perto do céu de Elemara.\n↑ Floresta Anciã   → Costa Estelar   ← Trilha das Nuvens'],
     inspect: [
@@ -160,7 +160,7 @@ export const REGION4 = [
     { x: 8, y: 5, id: 'mochileira', name: 'Mochileira Tati', look: 'girl', move: 'wander', radius: 1, talk: ['Vim a pé do Planalto. Minhas pernas viraram nuvem. Fofas e inúteis.', 'Dica: a Gruta de Cristal fica no fundo da Floresta Anciã. Leve Reviver. Muito Reviver.'] },
   ], { healerName: 'Curandeira Estela' }),
   house('casa_c1', 'vila_celeste', [
-    { x: 5, y: 2, id: 'astronomo', name: 'Astrônomo Galileu', look: 'scientist', dir: 'down', talk: ['Eu conto estrelas. Já contei 4.812. Aí espirrei e perdi a conta. Recomecei ontem.', 'Dizem que no topo do Cume da Aurora o céu fica tão perto que dá para ouvir as estrelas cochichando.'] },
+    { x: 5, y: 2, id: 'astronomo', name: 'Astrônomo Galileu', look: 'scientist', dir: 'down', talk: 'galileu' },
   ], { name: 'Casa do Astrônomo' }),
   house('casa_c2', 'vila_celeste', [
     { x: 4, y: 3, id: 'tecela', name: 'Tecelã Nuvia', look: 'woman', dir: 'left', talk: ['Eu teço cachecóis com fios de nuvem. São levinhos! O problema é que, quando chove, eles choram junto.'] },
@@ -209,6 +209,9 @@ export const REGION4 = [
       3: { id: 'verdana', name: 'Ás Verdana', look: 'as_verdana', dir: 'right', talk: 'as_verdana' },
       4: { id: 'nico_f', name: 'Lenhador Nico', look: 'man', dir: 'up', trainer: 'vc_nico', range: 3 },
     },
+    people: [
+      { id: 'galho', name: 'Menino Galho', look: 'kid', x: 9, y: 8, dir: 'right', talk: ['Eu sou o Galho! Minha irmã é a Folha e meu irmão é o Tronco. Meus pais gostam muito de árvore.', 'A Ás Verdana me deixou regar a árvore mais velha da floresta. Ela tem mil anos. Eu tenho oito. A gente se dá bem.'] },
+    ],
     items: [{ item: 'reviver', n: 2 }, { item: 'superpocao', n: 2 }],
     signs: ['FLORESTA ANCIÃ\n“As árvores daqui têm mil anos. Fale baixo: algumas ainda estão cochilando.”\n↑ Gruta de Cristal   ↓ Vila Celeste'],
     enc: {
@@ -258,6 +261,11 @@ export const REGION4 = [
       1: { id: 'jade', name: 'Mineira Jade', look: 'miner', dir: 'right', trainer: 'vc_jade', range: 4 },
       2: { id: 'bel', name: 'Geóloga Bel', look: 'scientist', dir: 'down', trainer: 'vc_bel', range: 3 },
     },
+    people: [
+      { id: 'polux', name: 'Capitão Pólux', look: 'polux', x: 16, y: 8, dir: 'left', talk: 'polux', if: ['cometa_lia', '!cometa_gruta'] },
+      { id: 'cacador1', name: 'Caçador de Estrelas', look: 'cacador', x: 5, y: 8, dir: 'right', trainer: 'cc_recruta1', range: 3, if: ['cometa_lia', '!cometa_gruta'] },
+      { id: 'cacador2', name: 'Caçadora de Estrelas', look: 'cacador', x: 19, y: 10, dir: 'left', trainer: 'cc_recruta2', range: 3, if: ['cometa_lia', '!cometa_gruta'] },
+    ],
     items: [{ item: 'orbegrande', n: 3 }, { item: 'curatotal', n: 2 }],
     inspect: [
       { x: 4, y: 4, text: 'Um cristal enorme. Dentro dele, uma bolha de ar que parece uma estrela presa. Ela pisca para você.' },
@@ -320,6 +328,14 @@ export const REGION4 = [
       3: { id: 'olaf', name: 'Montanhista Olavo', look: 'hiker', dir: 'left', trainer: 'vc_olavo', range: 4 },
       4: { id: 'neve_monge', name: 'Monge Albo', look: 'mystic', dir: 'right', trainer: 'vc_albo', range: 3 },
     },
+    people: [
+      { id: 'vega', name: 'Comandante Vega', look: 'vega', x: 9, y: 2, dir: 'right', talk: 'vega', if: ['cometa_gruta', '!cometa_vega'] },
+      { id: 'vega_depois', name: 'Vega', look: 'vega', x: 9, y: 2, dir: 'right', if: 'cometa_vega', talk: ['Toda noite eu subo aqui para olhar o céu. O cometa já foi embora… mas o rastro dele ainda brilha.', 'Obrigada por não me deixar prender ele. Eu ia guardar uma estrela e perder o céu inteiro.'] },
+      { id: 'cacador3', name: 'Caçador de Estrelas', look: 'cacador', x: 14, y: 5, dir: 'left', trainer: 'cc_recruta3', range: 3, if: ['cometa_gruta', '!cometa_vega'] },
+      { id: 'cacador4', name: 'Caçadora de Estrelas', look: 'cacador', x: 11, y: 13, dir: 'right', trainer: 'cc_recruta4', range: 2, if: ['cometa_gruta', '!cometa_vega'] },
+      { id: 'caudastra', name: 'Caudastra', look: 'mon:caudastra', x: 12, y: 5, dir: 'down', talk: 'lenda_caudastra', if: ['cometa_vega', '!caudastra'] },
+      { id: 'turista_frio', name: 'Turista Friorenta', look: 'woman', x: 15, y: 3, dir: 'left', talk: ['Subi para ver o nascer do sol. Ele nasceu. Eu congelei. Valeu a pena? Pergunta de novo quando eu sentir os dedos.'] },
+    ],
     items: [{ item: 'pocaomax', n: 2 }, { item: 'reviver', n: 2, hidden: true }],
     signs: ['CUME DA AURORA\n“O ponto mais alto do Vale. Aqui o sol nasce primeiro e o nariz congela antes.”'],
     inspect: [
@@ -376,6 +392,9 @@ export const REGION4 = [
       5: { id: 'salva_vidas', name: 'Salva-vidas Rui', look: 'man', dir: 'down', talk: ['A Ás Maris treina na ponta do píer, lá no sul. Ela surfa em cima de uma fera! Eu só surfo em cima de uma prancha. Às vezes.'] },
       6: { id: 'maris', name: 'Ás Maris', look: 'as_maris', dir: 'up', talk: 'as_maris' },
     },
+    people: [
+      { id: 'picole', name: 'Zé Gelo', look: 'man', x: 18, y: 3, dir: 'down', talk: ['Picolé! Picolé de coco, de manga e de nuvem! O de nuvem é só o palito. Mas é muito refrescante.', 'Dizem que, à noite, as estrelas descem para molhar os pés aqui na Costa. Eu nunca vi. Durmo cedo.'] },
+    ],
     items: [{ item: 'elixir', n: 2 }],
     signs: ['COSTA ESTELAR\n← Vila Celeste   → Cidade Áurea\n“À noite, a areia brilha como o céu. Proibido levar estrelas para casa.”'],
     enc: {
@@ -433,14 +452,15 @@ export const REGION4 = [
         name: 'Porteiro Áureo',
         look: 'guard',
         dir: 'down',
-        talk: [
-          'Esta é a Arena Celeste! Só entra para lutar com a Soberana Astra quem venceu os três Ases do Vale.',
-          'Mas pode entrar para olhar. A vista lá de dentro é dourada. O chão também. A conta da limpeza, nem te conto.',
-        ],
+        talk: 'porteiro_aureo',
       },
       2: { id: 'menestrel', name: 'Menestrel Dito', look: 'noble', move: 'wander', talk: ['♪ Lá na Arena Celeste, quem perde chora e quem ganha veste… uma capa dourada! ♪', 'Ainda estou trabalhando na rima. Aceito sugestões. Menos “abacate”.'] },
       3: { id: 'joalheira', name: 'Joalheira Ônix', look: 'woman', dir: 'left', talk: ['Tudo aqui é dourado: as calçadas, os telhados, as minhas unhas. Só o meu humor que é prateado.'] },
     },
+    people: [
+      { id: 'lia_aurea', name: 'Lia', look: 'lia', x: 13, y: 7, dir: 'right', talk: 'lia_aurea', if: 'cometa_vega' },
+      { id: 'turista_perdido', name: 'Turista Perdido', look: 'hiker', x: 3, y: 11, dir: 'right', talk: ['Com licença, onde fica a Cidade Áurea? Ah, é aqui? Tudo dourado assim? Achei que era o sol batendo nos meus óculos.'] },
+    ],
     items: [{ item: 'pocaomax', n: 2, hidden: true }],
     signs: ['CIDADE ÁUREA\nA cidade dourada do Vale Celeste.\nArena Celeste ↑   Costa Estelar ←'],
     inspect: [
@@ -464,7 +484,7 @@ export const REGION4 = [
   }),
   posto('posto_aurea', 'cidade_aurea', 'avancado', [], { healerName: 'Curandeiro Dourado' }),
   house('casa_a1', 'cidade_aurea', [
-    { x: 5, y: 2, id: 'historiadora', name: 'Historiadora Clio', look: 'woman', dir: 'down', talk: ['A Liga Celeste foi criada há trezentos anos por domadores que já tinham vencido tudo. Eles ficaram entediados.', 'Aí inventaram desafios novos. Hoje a Astra é a Soberana. Dizem que ela nunca perdeu. Dizem muita coisa.'] },
+    { x: 5, y: 2, id: 'historiadora', name: 'Historiadora Clio', look: 'woman', dir: 'down', talk: 'clio' },
   ], { name: 'Casa da Historiadora' }),
   house('casa_a2', 'cidade_aurea', [
     { x: 4, y: 3, id: 'fa_astra', name: 'Fã Clube da Astra', look: 'kid', dir: 'left', talk: ['Tenho 312 pôsteres da Soberana Astra. Um deles ela autografou. Outro eu mesmo autografei por ela. Não conta pra ninguém.'] },
