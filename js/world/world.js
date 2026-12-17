@@ -4,6 +4,9 @@ import { characterSheet, drawItemBall } from '../art/sprites.js';
 import { creatureSVG } from '../art/creatures.js';
 import { gfxMode, onGfxChange, loadPortraits } from '../art/gfx.js';
 import { playerLook } from '../data/outfits.js';
+import { RODS } from '../data/rods.js';
+
+const ROD_COLORS = Object.fromEntries(RODS.map((r) => [r.lv, r.color]));
 import { MAPS } from './maps.js';
 import { Input } from '../engine/input.js';
 import { Audio } from '../engine/audio.js';
@@ -685,6 +688,43 @@ export class World {
     ctx.restore();
   }
 
+  /** Vara de pesca em pixel art: vara saindo da mão e linha com boia na água à frente. */
+  drawRod2D(e, x, y) {
+    const ctx = this.ctx;
+    const f = e.fishing;
+    f.t2 = (f.t2 || 0) + 1 / 60;
+    const rod = ROD_COLORS[f.rod] || ROD_COLORS[1];
+    const [dx, dy] = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] }[e.dir] || [0, 1];
+    const hx = x + 8 + dx * 4;
+    const hy = y + 6 + (dy > 0 ? 2 : 0);
+    const tx = hx + dx * 9 + (dy ? 5 : 0);
+    const ty = hy - 9 + dy * 6;
+    ctx.strokeStyle = '#2a2238';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    ctx.lineTo(tx, ty);
+    ctx.stroke();
+    ctx.strokeStyle = rod;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    if (f.t2 < 0.4) return;
+    const bx = x + 8 + dx * 16;
+    const by = y + 9 + dy * 16 + (f.bite ? 2 + Math.round(Math.sin(this.time * 26)) : Math.round(Math.sin(this.time * 3) * 0.6));
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(tx, ty);
+    ctx.quadraticCurveTo((tx + bx) / 2, Math.max(ty, by) + (f.bite ? 0 : 4), bx, by);
+    ctx.stroke();
+    ctx.fillStyle = '#2a2238';
+    ctx.fillRect(bx - 2, by - 2, 4, 4);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(bx - 1, by - 1, 2, 1);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(bx - 1, by, 2, 1);
+  }
+
   drawEntity(e, cx, cy) {
     const ctx = this.ctx;
     const x = Math.round(e.px - cx);
@@ -707,6 +747,7 @@ export class World {
     if (e.moving && e.t > 0.15 && e.t < 0.8) step = e.alt ? 1 : 3;
     const row = ['down', 'up', 'left', 'right'].indexOf(e.dir);
     ctx.drawImage(sheet, step * TS, row * TS, TS, TS, x, y - 3 - Math.round(e.hop || 0), TS, TS);
+    if (e.fishing) this.drawRod2D(e, x, y);
     // “!” sobre quem tem missão nova para oferecer
     const q = SQ_BY_ID[e.id];
     const fl = this.st && this.st.flags;

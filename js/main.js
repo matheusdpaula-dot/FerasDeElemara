@@ -4,6 +4,7 @@ import { Audio } from './engine/audio.js';
 import { newState, hasSave, loadSave, writeSave, deleteSave } from './engine/save.js';
 import { prewarm } from './art/gfx.js';
 import { unlockOutfits } from './data/outfits.js';
+import { rodFor, rollFish, fishedCount, syncRodItem } from './data/rods.js';
 import { World, DX, DY } from './world/world.js';
 import { MAPS, edgeDestination } from './world/maps.js';
 import { LEGEND } from './art/tiles.js';
@@ -76,6 +77,7 @@ class Game {
       this.state.dir = p.dir;
     }
     this.state.time = Math.floor(this.state.time);
+    syncRodItem(this.state);
     this.announceOutfits();
     return writeSave(this.state);
   }
@@ -336,16 +338,21 @@ class Game {
   async fish() {
     if (!this.hasItem('vara')) return;
     const table = this.world.map.enc && this.world.map.enc.fish;
+    const rod = rodFor(this.state);
+    const p = this.world.player;
     this.lock++;
     let hooked = null;
+    let catchInfo = null;
     try {
-      await say(`${this.state.name} lançou a Vara de Pesca…`);
+      // a vara aparece na mão e a linha vai até a água à frente
+      p.fishing = { rod: rod.lv, t: 0, bite: false };
+      await say(`${this.state.name} lançou a ${rod.name}…`);
       if (!table || !table.length) {
         await say('Nenhuma fera parece morar nesta água. Só um peixinho comum, que deu tchau.');
         return;
       }
-      await wait(500 + Math.random() * 1300);
-      if (Math.random() < 0.3) {
+      await wait(500 + Math.random() * (1300 - rod.lv * 150));
+      if (Math.random() < rod.miss) {
         const misses = [
           'Nada mordeu a isca… Só veio uma bota velha. Melhor devolver.',
           'Nada… A isca voltou intacta, meio ofendida.',
@@ -354,14 +361,32 @@ class Game {
         await say(misses[Math.floor(Math.random() * misses.length)]);
         return;
       }
+      p.fishing.bite = true;
+      this.world.emote(p, '!', 900);
       Audio.sfx('alert');
-      await say('Opa! Alguma coisa mordeu a isca!');
-      const e = weighted(table);
-      hooked = createMon(e[0], rnd(e[1], e[2]));
+      catchInfo = rollFish(table, rod);
+      await say(catchInfo.rare ? 'Uau! A vara envergou toda… é uma fera rara!' : 'Opa! Alguma coisa mordeu a isca!');
+      hooked = createMon(catchInfo.species, catchInfo.level);
     } finally {
+      p.fishing = null;
       this.lock--;
     }
-    if (hooked) await this.wildFlow(hooked, 'beach');
+    if (!hooked) return;
+    const r = await this.wildFlow(hooked, 'beach');
+    if (r === 'win' || r === 'caught') {
+      const before = rodFor(this.state);
+      this.state.vars.fished = fishedCount(this.state) + 1;
+      const after = rodFor(this.state);
+      syncRodItem(this.state);
+      if (after.lv > before.lv) {
+        await this.lockWhile(async () => {
+          Audio.jingle('item');
+          await say(`Depois de ${this.state.vars.fished} feras pescadas, sua vara evoluiu: agora é a ${after.name}!`);
+          await say(after.desc);
+        });
+      }
+      this.save();
+    }
   }
 
   // ------------------------------------------------------------------ batalhas

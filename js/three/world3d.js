@@ -7,6 +7,11 @@ import { MAPS } from '../world/maps.js';
 import { buildHuman, poseHuman } from './human3d.js';
 import { buildCreature } from './creature3d.js';
 import { SQ_BY_ID } from '../data/sidequests.js';
+import { RODS } from '../data/rods.js';
+
+const DXY = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
+const ROD_HAND = [0.13, 0.47, 0.2];
+const ROD_TIP = [0.1, 1.6, 0.85];
 
 const OUT = '#1d1b2e';
 const TRUNK = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true);
@@ -192,7 +197,10 @@ export class World3D {
         }
       });
     }
-    for (const o of this.ents.values()) this.scene.remove(o.obj);
+    for (const o of this.ents.values()) {
+      this.scene.remove(o.obj);
+      if (o.line) this.scene.remove(o.line, o.bobber);
+    }
     this.ents.clear();
     for (const o of this.items.values()) this.scene.remove(o);
     this.items.clear();
@@ -662,7 +670,10 @@ export class World3D {
   entityObj(e) {
     let rec = this.ents.get(e);
     if (rec && rec.look === e.look) return rec;
-    if (rec) this.scene.remove(rec.obj);
+    if (rec) {
+      this.scene.remove(rec.obj);
+      if (rec.line) this.scene.remove(rec.line, rec.bobber);
+    }
     let obj;
     const look = e.look || 'man';
     if (typeof look === 'string' && look.startsWith('mon:')) {
@@ -722,6 +733,91 @@ export class World3D {
     return o;
   }
 
+  // ------------------------------------------------------------------------------------------- pesca
+
+  /** Vara (uma por nível: cor, carretel e ponta; a lendária brilha). */
+  rodModel(lv) {
+    this._rods = this._rods || {};
+    if (this._rods[lv]) return this._rods[lv].clone();
+    const r = RODS.find((x) => x.lv === lv) || RODS[0];
+    const B = new Builder();
+    const mid = ROD_HAND.map((v, i) => v + (ROD_TIP[i] - v) * 0.22);
+    B.add(GEO.cyl, '#3f2a14', between(ROD_HAND, mid, 0.028, 0.028)); // cabo
+    B.add(GEO.cyl, r.color, between(mid, ROD_TIP, 0.024, 0.024), "gloss");
+    for (const k of [0.45, 0.7, 0.9]) {
+      const q = ROD_HAND.map((v, i) => v + (ROD_TIP[i] - v) * k);
+      B.add(GEO.torus, r.tip, { p: q, r: [Math.PI / 2 - 0.7, 0, 0], s: [0.025, 0.025, 0.4] }, 'gloss');
+    }
+    const reel = ROD_HAND.map((v, i) => v + (ROD_TIP[i] - v) * 0.12);
+    B.add(GEO.cyl, '#cbd5e1', { p: [reel[0] - 0.05, reel[1], reel[2]], r: [0, 0, Math.PI / 2], s: [0.05, 0.03, 0.05] }, 'gloss');
+    B.add(GEO.sphereLo, r.tip, { p: ROD_TIP, s: 0.025 }, r.glow ? 'glow' : 'gloss');
+    if (r.glow) B.add(GEO.octa, '#fde68a', { p: [ROD_TIP[0], ROD_TIP[1] + 0.06, ROD_TIP[2]], s: 0.04 }, 'glow');
+    const inner = B.build();
+    inner.traverse((c) => (c.castShadow = true));
+    inner.position.set(-ROD_HAND[0], -ROD_HAND[1], -ROD_HAND[2]);
+    // o giro do arremesso acontece na mão
+    const g = new THREE.Group();
+    g.position.set(...ROD_HAND);
+    g.add(inner);
+    this._rods[lv] = g;
+    return g.clone();
+  }
+
+  /** Braços segurando a vara, linha até a água e boia (que afunda quando a fera morde). */
+  poseFishing(e, rec, dt, time) {
+    const f = e.fishing;
+    const rig = rec.model.userData.rig;
+    if (!f) {
+      if (rec.rod) rec.rod.visible = false;
+      if (rec.line) rec.line.visible = rec.bobber.visible = false;
+      return;
+    }
+    f.t = (f.t || 0) + dt;
+    if (!rec.rod || rec.rodLv !== f.rod) {
+      if (rec.rod) rec.model.remove(rec.rod);
+      rec.rod = this.rodModel(f.rod);
+      rec.rodLv = f.rod;
+      rec.model.add(rec.rod);
+    }
+    rec.rod.visible = true;
+    // arremesso: vara vai para trás e desce para a frente
+    const k = Math.min(1, f.t / 0.45);
+    const swing = k < 0.4 ? -0.9 * (k / 0.4) : -0.9 + 0.9 * ((k - 0.4) / 0.6);
+    rec.rod.rotation.x = swing + (f.bite ? Math.sin(time * 30) * 0.06 - 0.12 : Math.sin(time * 2) * 0.015);
+    rig.arms[0].rotation.x = -1.05 + swing * 0.5;
+    rig.arms[1].rotation.x = -0.95 + swing * 0.5;
+    rig.arms[1].rotation.z = -0.35;
+    if (!rec.line) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(10 * 3), 3));
+      rec.line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.85 }));
+      rec.line.frustumCulled = false;
+      const B = new Builder();
+      B.add(GEO.sphereLo, '#ef4444', { p: [0, 0.03, 0], s: 0.06 }, 'gloss');
+      B.add(GEO.sphereLo, '#f8fafc', { p: [0, -0.02, 0], s: [0.06, 0.04, 0.06] }, 'gloss');
+      B.add(GEO.cyl, '#111827', { p: [0, 0.1, 0], s: [0.008, 0.08, 0.008] });
+      rec.bobber = B.build();
+      this.scene.add(rec.line, rec.bobber);
+    }
+    const show = f.t > 0.4;
+    rec.line.visible = rec.bobber.visible = show;
+    if (!show) return;
+    const [dx, dy] = DXY[e.dir] || [0, 1];
+    const bx = e.px / TS + 0.5 + dx * 1.05;
+    const bz = e.py / TS + 0.5 + dy * 1.05;
+    const by = f.bite ? -0.1 + Math.sin(time * 26) * 0.04 : -0.04 + Math.sin(time * 3) * 0.015;
+    rec.bobber.position.set(bx, by, bz);
+    rec.model.updateWorldMatrix(true, true);
+    const tip = this._v.set(...ROD_TIP).applyMatrix4(rec.rod.children[0].matrixWorld);
+    const arr = rec.line.geometry.attributes.position;
+    for (let i = 0; i < 10; i++) {
+      const u = i / 9;
+      const sag = Math.sin(u * Math.PI) * (f.bite ? 0.02 : 0.18);
+      arr.setXYZ(i, tip.x + (bx - tip.x) * u, tip.y + (by + 0.1 - tip.y) * u - sag, tip.z + (bz - tip.z) * u);
+    }
+    arr.needsUpdate = true;
+  }
+
   // ------------------------------------------------------------------------------------------- quadro a quadro
 
   /** Desenha o mundo. Devolve a função de projeção (pixels do mundo → pixels do canvas 2D por cima). */
@@ -778,6 +874,8 @@ export class World3D {
         poseHuman(o, e.moving, e.t || 0, e.alt, time + (e === p ? 0 : e.x * 0.37 + e.y * 0.61));
         // de frente para a câmera, a cabeça levanta um pouco (o rosto aparece visto de cima)
         o.userData.rig.head.rotation.x = -0.3 * Math.max(0, Math.cos(o.rotation.y));
+        this.poseFishing(e, rec, dt, time);
+        if (e.fishing) shadow = true;
       }
       else if (o.userData.float) {
         o.position.y = 0.15 + Math.sin(time * 2.4) * 0.06;
@@ -793,6 +891,7 @@ export class World3D {
     for (const [e, rec] of this.ents) {
       if (rec.stamp !== stamp) {
         this.scene.remove(rec.obj);
+        if (rec.line) this.scene.remove(rec.line, rec.bobber);
         this.ents.delete(e);
         shadow = true;
       }
