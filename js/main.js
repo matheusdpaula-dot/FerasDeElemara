@@ -19,6 +19,7 @@ import { createMon, healMon } from './battle/mon.js';
 import { SPECIES } from './data/species.js';
 import { ITEMS } from './data/items.js';
 import { creatureSVG } from './art/creatures.js';
+import { healAnimation } from './ui/healfx.js';
 
 const $ = (s) => document.querySelector(s);
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -587,11 +588,7 @@ class Game {
 
   /** Cura completa do Posto (S.healCenter). */
   async healSequence() {
-    const ms = Audio.jingle('heal') || 1200;
-    await fade(true, 220, '#fff7ed');
-    this.healParty();
-    await wait(Math.max(500, ms - 500));
-    await fade(false, 220, '#fff7ed');
+    await healAnimation(this.state.party, () => this.healParty());
     if (this.world.map && this.world.map.healPoint) this.state.heal = { map: this.world.map.id, x: this.world.player.x, y: this.world.player.y };
     this.save();
   }
