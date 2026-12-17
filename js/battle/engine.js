@@ -444,7 +444,8 @@ export class Battle {
     if (!item) return;
     if (item.kind === 'orb') {
       ev.push({ t: 'msg', text: `Você lançou uma ${item.name}!` });
-      const r = captureRoll(this.emon, item.bonus, this.rng);
+      const big = bigOrbTry(this, action.item);
+      const r = captureRoll(this.emon, item.bonus, this.rng, big);
       ev.push({ t: 'capture', shakes: r.shakes, success: r.success });
       if (r.success) {
         ev.push({ t: 'msg', text: `Pronto! ${monName(this.emon)} foi capturado!` });
@@ -487,14 +488,27 @@ export class Battle {
   }
 }
 
-/** Tentativa de captura: até 3 balançadas e o resultado. bonus 255 = sempre captura. */
-export function captureRoll(mon, bonus, rng = Math.random) {
+/** Conta a Orbe Grande lançada nesta batalha e devolve o total (0 para outras orbes). */
+export function bigOrbTry(battle, itemId) {
+  if (itemId !== 'orbegrande') return 0;
+  battle.bigOrbs = (battle.bigOrbs || 0) + 1;
+  return battle.bigOrbs;
+}
+
+/** Quantas Orbes Grandes, no máximo, para capturar qualquer fera selvagem. */
+export const BIG_ORB_GUARANTEE = 5;
+
+/** Tentativa de captura: até 3 balançadas e o resultado. bonus 255 = sempre captura.
+ *  bigTries = quantas Orbes Grandes já foram lançadas nesta batalha, contando esta:
+ *  a chance nunca fica abaixo de bigTries/5, então a 5ª sempre captura. */
+export function captureRoll(mon, bonus, rng = Math.random, bigTries = 0) {
   const sp = SPECIES[mon.species];
   const max = maxHp(mon);
   const statusBonus = mon.status === 'son' || mon.status === 'cng' ? 2 : mon.status ? 1.5 : 1;
   const a = (((3 * max - 2 * mon.hp) * sp.catch * bonus) / (3 * max)) * statusBonus;
   if (bonus >= 255 || a >= 255) return { success: true, shakes: 3, chance: 1 };
-  const p = Math.max(0.01, a / 255);
+  const p = Math.max(0.01, a / 255, Math.min(1, bigTries / BIG_ORB_GUARANTEE));
+  if (p >= 1) return { success: true, shakes: 3, chance: 1 };
   const perShake = Math.pow(p, 1 / 4);
   let shakes = 0;
   for (let i = 0; i < 4; i++) {

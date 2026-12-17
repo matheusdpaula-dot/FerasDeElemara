@@ -4,7 +4,7 @@ import { MOVES, POOLS } from '../js/data/moves.js';
 import { ITEMS } from '../js/data/items.js';
 import { ELEMENT_IDS, effectiveness } from '../js/data/elements.js';
 import { createMon, calcStats, maxHp, gainXp, xpForLevel, canEvolve, evolve, learnMove, healMon, MAX_LEVEL } from '../js/battle/mon.js';
-import { Battle, captureRoll } from '../js/battle/engine.js';
+import { Battle, captureRoll, BIG_ORB_GUARANTEE } from '../js/battle/engine.js';
 
 let pass = 0;
 let fail = 0;
@@ -179,6 +179,20 @@ function wild(rng, pLevel = 12, eLevel = 5, pSp = STARTERS[0], eSp = 'investida'
   const leg = createMon(SPECIES_LIST.find((s) => s.legendary).id, 50, { iv: IV });
   ok(captureRoll(leg, 255, () => 0.99).success, 'orbe mestre nunca falha');
   ok(captureRoll(leg, 1, () => 0.5).chance < 0.05, 'lendária cheia é difícil');
+  // no máximo 5 Orbes Grandes: a chance sobe a cada uma e a 5ª nunca falha
+  ok(BIG_ORB_GUARANTEE === 5, 'garantia de 5 Orbes Grandes');
+  ok(captureRoll(leg, 1.6, () => 0.5, 1).chance >= 0.2, '1ª Orbe Grande tem ao menos 20%');
+  ok(captureRoll(leg, 1.6, () => 0.999, 5).success, '5ª Orbe Grande sempre captura (lendária cheia)');
+  for (const sp of SPECIES_LIST) {
+    const w = createMon(sp.id, 70, { iv: IV });
+    if (!captureRoll(w, 1.6, () => 0.999999, 5).success) { ok(false, `${sp.id} escapa da 5ª Orbe Grande`); break; }
+  }
+  {
+    const b = new Battle({ kind: 'wild', party: [createMon(SPECIES_LIST[0].id, 50, { iv: IV })], enemy: [leg], rng: () => 0.999999 });
+    let n = 0;
+    for (; n < 6 && !b.over; n++) { const ev = []; b.useItem({ item: 'orbegrande' }, ev); }
+    ok(b.over === 'caught' && n === 5, `batalha: lendária capturada na ${n}ª Orbe Grande`);
+  }
   // pela batalha
   let caught = 0;
   for (let seed = 1; seed <= 30; seed++) {

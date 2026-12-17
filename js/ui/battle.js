@@ -1,7 +1,7 @@
 // Tela de batalha: desenha o campo, as feras, as caixas de informação e os menus, e reproduz em ordem os
 // acontecimentos que o motor (js/battle/engine.js) devolve — textos com máquina de escrever, barras animadas,
 // efeitos de cada elemento, captura com a Orbe, subida de nível e, no fim, as evoluções.
-import { Battle, captureRoll } from '../battle/engine.js';
+import { Battle, captureRoll, bigOrbTry } from '../battle/engine.js';
 import { SPECIES } from '../data/species.js';
 import { MOVES } from '../data/moves.js';
 import { ITEMS } from '../data/items.js';
@@ -601,7 +601,7 @@ class BattleScreen {
       if (bag[id] <= 0) delete bag[id];
       mon.hp = 1;
       mon.status = null;
-      const r = captureRoll(mon, ITEMS[id].bonus);
+      const r = captureRoll(mon, ITEMS[id].bonus, Math.random, bigOrbTry(this.battle, id));
       const wrap = this.monEl.enemy;
       wrap.classList.remove('gone');
       this.sprite.enemy.style.transform = '';

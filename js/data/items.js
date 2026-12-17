@@ -11,7 +11,7 @@ export const ITEMS = {
   curatotal: { name: 'Cura Total', kind: 'status', cures: ['qmd', 'env', 'par', 'son', 'cng'], price: 500, desc: 'Cura qualquer problema de estado.' },
   elixir: { name: 'Elixir', kind: 'pp', price: 1200, desc: 'Recarrega a energia de todos os golpes de uma fera.' },
   orbe: { name: 'Orbe', kind: 'orb', bonus: 1, price: 200, desc: 'Esfera de cristal para capturar feras selvagens.' },
-  orbegrande: { name: 'Orbe Grande', kind: 'orb', bonus: 1.6, price: 600, desc: 'Orbe mais forte, que captura com mais facilidade.' },
+  orbegrande: { name: 'Orbe Grande', kind: 'orb', bonus: 1.6, price: 600, desc: 'Orbe mais forte. Cada uma lançada na mesma batalha aumenta a chance: a 5ª sempre captura.' },
   orbemestre: { name: 'Orbe Mestre', kind: 'orb', bonus: 255, price: 0, desc: 'Captura qualquer fera, sem falhar. Só existe uma.' },
   repelente: { name: 'Repelente', kind: 'field', steps: 150, price: 350, desc: 'Afasta feras selvagens fracas por 150 passos.' },
   cordafuga: { name: 'Corda de Fuga', kind: 'field', price: 550, desc: 'Sai de cavernas e volta para o último santuário.' },
