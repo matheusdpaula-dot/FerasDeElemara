@@ -120,7 +120,7 @@ const cache = new Map();
 export function characterSheet(lookId, doc = document) {
   if (cache.has(lookId)) return cache.get(lookId);
   const look = LOOKS[lookId] || LOOKS.man;
-  const pal = { o: '#2a2238', h: look.h, s: look.s, c: look.c, p: look.p, b: look.b, e: '#1d1b2e', w: '#ffffff' };
+  const pal = { o: '#2a2238', h: look.h, s: look.s, c: look.c, p: look.p, b: look.b, e: '#1d1b2e', w: '#ffffff', a: look.hat || look.h };
   const cv = doc.createElement('canvas');
   cv.width = TS * 4;
   cv.height = TS * 4;
@@ -134,6 +134,8 @@ export function characterSheet(lookId, doc = document) {
       } else if (look.long) {
         rows = rows.map((r, y) => (y >= 8 && y <= 10 ? (dir === 'left' ? r.slice(0, 9) + 'hho' + r.slice(12) : r.slice(0, 4) + 'ohh' + r.slice(7)) : r));
       }
+      // chapéu/acessório da roupa: o topo da cabeça muda de cor
+      if (look.hat) rows = rows.map((r, y) => (y <= 2 ? r.replace(/h/g, 'a') : r));
       const bob = step === 'stand' ? 0 : 1;
       for (let y = 0; y < 16; y++) {
         const row = rows[y];

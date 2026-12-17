@@ -3,6 +3,7 @@ import { setupInput, Input } from './engine/input.js';
 import { Audio } from './engine/audio.js';
 import { newState, hasSave, loadSave, writeSave, deleteSave } from './engine/save.js';
 import { prewarm } from './art/gfx.js';
+import { unlockOutfits } from './data/outfits.js';
 import { World, DX, DY } from './world/world.js';
 import { MAPS, edgeDestination } from './world/maps.js';
 import { LEGEND } from './art/tiles.js';
@@ -11,7 +12,7 @@ import { makeS, ScriptAbort, fillText, itemLabel, SELO_NAMES } from './world/scr
 import { TRAINERS } from './world/trainers.js';
 import { runBattle } from './ui/battle.js';
 import { openStartMenu, hideMonCard } from './ui/menus.js';
-import { say, ask, choose, fade, banner, wait, setTextSpeed, closeDialog, esc } from './ui/ui.js';
+import { say, ask, choose, fade, banner, wait, setTextSpeed, closeDialog, esc, toast } from './ui/ui.js';
 import { createMon, healMon } from './battle/mon.js';
 import { SPECIES } from './data/species.js';
 import { ITEMS } from './data/items.js';
@@ -75,7 +76,20 @@ class Game {
       this.state.dir = p.dir;
     }
     this.state.time = Math.floor(this.state.time);
+    this.announceOutfits();
     return writeSave(this.state);
+  }
+
+  /** Roupas novas conquistadas (templos, nível das feras, conquistas): avisa com um balão. */
+  announceOutfits() {
+    const fresh = unlockOutfits(this.state);
+    if (!fresh.length) return;
+    const names = fresh.map((o) => o.name);
+    const text = names.length === 1 ? `👕 Roupa nova: ${names[0]}! Menu → Roupas.` : `👕 ${names.length} roupas novas! Veja em Menu → Roupas.`;
+    setTimeout(() => {
+      Audio.sfx('level');
+      toast(text, 3200);
+    }, 900);
   }
 
   healParty() {

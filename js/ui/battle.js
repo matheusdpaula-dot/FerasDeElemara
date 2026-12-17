@@ -8,6 +8,7 @@ import { ITEMS } from '../data/items.js';
 import { ELEMENTS, effectiveness } from '../data/elements.js';
 import { maxHp, monName, xpForLevel, learnMove, canEvolve, evolve, STATUS_SHORT, STATUS_NAMES, MAX_LEVEL } from '../battle/mon.js';
 import { creatureArt as creatureSVG, humanArt } from '../art/gfx.js';
+import { playerLook } from '../data/outfits.js';
 import { characterSheet, frameRect, LOOKS } from '../art/sprites.js';
 import { Input } from '../engine/input.js';
 import { Audio } from '../engine/audio.js';
@@ -375,7 +376,7 @@ class BattleScreen {
   async intro() {
     const root = this.root;
     const tp = this.trainerEl.player;
-    tp.appendChild(personCanvas('player', 'up'));
+    tp.appendChild(personCanvas(playerLook(this.game.state), 'up'));
     tp.classList.remove('gone');
     this.trainerOn.player = true;
     if (this.kind === 'trainer') {

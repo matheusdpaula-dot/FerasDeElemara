@@ -7,7 +7,8 @@ import { ELEMENTS } from '../data/elements.js';
 import { QUESTS } from '../data/quests.js';
 import { questSteps, mainSteps, mainObjective, currentObjective, bossTip } from '../data/guide.js';
 import { calcStats, maxHp, monName, healMon, xpForLevel, STATUS_SHORT, STATUS_NAMES, MAX_LEVEL } from '../battle/mon.js';
-import { creatureArt as creatureSVG, gfxMode, setGfxMode, webglAvailable } from '../art/gfx.js';
+import { creatureArt as creatureSVG, gfxMode, setGfxMode, webglAvailable, humanArt } from '../art/gfx.js';
+import { OUTFITS, OUTFIT_BY_ID, GROUPS, outfitProgress, playerLook, unlockOutfits } from '../data/outfits.js';
 import { characterSheet, frameRect } from '../art/sprites.js';
 import { choose, say, toast, esc, setTextSpeed } from './ui.js';
 import { Input } from '../engine/input.js';
@@ -269,6 +270,7 @@ export async function openStartMenu(game) {
       { label: 'Bolsa', value: 'bag' },
       dex && { label: 'Bestiário', value: 'dex', right: `${Object.keys(st.caught || {}).length}` },
       { label: 'Missões', value: 'quests' },
+      { label: 'Roupas', value: 'wardrobe', right: `${unlockedCount(st)}/${OUTFITS.length}` },
       { label: esc(st.name || 'Cartão'), value: 'card', sub: 'Cartão de Domador' },
       { label: 'Salvar', value: 'save' },
       { label: 'Opções', value: 'options' },
@@ -281,6 +283,7 @@ export async function openStartMenu(game) {
     else if (what === 'bag') await openBag(game);
     else if (what === 'dex') await openBestiario(game);
     else if (what === 'quests') await openQuests(game);
+    else if (what === 'wardrobe') await openWardrobe(game);
     else if (what === 'card') await openCard(game);
     else if (what === 'options') await openOptions(game);
     else if (what === 'save') {
@@ -896,9 +899,9 @@ export function sealSVG(id, got = true) {
   return `<svg class="m-seal${got ? ' got' : ''}" viewBox="0 0 40 40" aria-label="Selo ${s.name}">${shapes[s.id]}</svg>`;
 }
 
-function playerAvatar() {
+function playerAvatar(look = 'player') {
   try {
-    const sheet = characterSheet('player');
+    const sheet = characterSheet(look);
     const [sx, sy] = frameRect('down', 0);
     const c = document.createElement('canvas');
     c.width = 16;
@@ -943,7 +946,7 @@ export function openCard(game) {
     </div>
     <div class="m-seals">${SEALS.map((s) => `<div class="m-seal-slot${has(s.id) ? ' got' : ''}">${sealSVG(s.id, has(s.id))}<small>${s.name}</small></div>`).join('')}</div>`,
   );
-  const av = playerAvatar();
+  const av = playerAvatar(playerLook(st));
   if (av) p.querySelector('.m-card-pic').appendChild(av);
   return new Promise((resolve) => {
     const nav = new Nav(p, {
@@ -958,6 +961,82 @@ export function openCard(game) {
     p.addEventListener('click', (e) => {
       if (!e.target.closest('[data-act]')) nav.key('b');
     });
+  });
+}
+
+// =================================================================================================== Roupas
+function unlockedCount(st) {
+  unlockOutfits(st);
+  return (st.outfits || []).length;
+}
+
+/** Imagem da roupa: retrato 3D (ou a figura em pixel art no modo clássico). */
+function outfitPicture(o, locked) {
+  const look = o.id === 'classico' ? 'player' : `roupa_${o.id}`;
+  let src = humanArt(look, false);
+  let cls = 'm-fit-img';
+  if (!src) {
+    try {
+      const sheet = characterSheet(look);
+      const c = document.createElement('canvas');
+      c.width = 16;
+      c.height = 16;
+      c.getContext('2d').drawImage(sheet, 0, 0, 16, 16, 0, 0, 16, 16);
+      src = c.toDataURL();
+      cls += ' px';
+    } catch {
+      return '';
+    }
+  }
+  return `<img class="${cls}${locked ? ' locked' : ''}" alt="" src="${src}">`;
+}
+
+export function openWardrobe(game) {
+  const st = game.state;
+  unlockOutfits(st);
+  if (!st.outfit) st.outfit = 'classico';
+  const has = (o) => (st.outfits || []).includes(o.id);
+  const tabs = GROUPS.map((g) => g.name);
+  const list = (tab) => OUTFITS.filter((o) => o.group === GROUPS[tab].id || (tab === 0 && o.group === 'inicio'));
+  const cur = OUTFIT_BY_ID[st.outfit] || OUTFITS[0];
+  const startTab = Math.max(0, GROUPS.findIndex((g) => g.id === cur.group));
+  return listScreen({
+    cls: 'm-wardrobe',
+    title: 'Guarda-roupa',
+    layout: 'stack',
+    tabs,
+    tab: startTab,
+    hint: '◀ ▶ categorias · A: vestir · B: voltar',
+    rows: (tab) =>
+      list(tab).map((o) => {
+        const ok = has(o);
+        const pr = outfitProgress(st, o);
+        const right = st.outfit === o.id ? '<span class="m-opt m-tog on">Vestindo</span>' : ok ? '' : `<span class="m-fit-lock">🔒 ${pr.max > 1 ? `${pr.cur}/${pr.max}` : ''}</span>`;
+        return { html: `<span class="lbl">${esc(o.name)}</span>${right}`, cls: `m-fit-row${ok ? '' : ' m-fit-off'}` };
+      }),
+    detail: (i, tab) => {
+      const o = list(tab)[i];
+      if (!o) return '';
+      const ok = has(o);
+      const pr = outfitProgress(st, o);
+      const bar = pr.max > 1 && !ok ? `<div class="m-fit-bar"><i style="width:${Math.round((100 * pr.cur) / pr.max)}%"></i></div><small>${pr.cur} de ${pr.max}</small>` : '';
+      return `<div class="m-desc m-fit-detail">${outfitPicture(o, !ok)}<div><p><b>${esc(o.name)}</b></p><p>${esc(ok ? o.desc : '???')}</p><p class="m-fit-how">${ok ? '✔ ' : '🔒 '}${esc(o.how)}</p>${bar}</div></div>`;
+    },
+    onPick: (i, tab, api) => {
+      const o = list(tab)[i];
+      if (!o) return;
+      if (!has(o)) {
+        Audio.sfx('bump');
+        toast(`Ainda não: ${o.how}`);
+        return;
+      }
+      st.outfit = o.id;
+      if (game.world.player) game.world.player.look = playerLook(st);
+      Audio.sfx('select');
+      toast(`Você vestiu: ${o.name}`);
+      game.save();
+      api.render();
+    },
   });
 }
 

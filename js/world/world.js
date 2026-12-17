@@ -3,6 +3,7 @@ import { TS, LEGEND, buildAtlas, tileSource } from '../art/tiles.js';
 import { characterSheet, drawItemBall } from '../art/sprites.js';
 import { creatureSVG } from '../art/creatures.js';
 import { gfxMode, onGfxChange, loadPortraits } from '../art/gfx.js';
+import { playerLook } from '../data/outfits.js';
 import { MAPS } from './maps.js';
 import { Input } from '../engine/input.js';
 import { Audio } from '../engine/audio.js';
@@ -110,7 +111,7 @@ export class World {
     const m = MAPS[id];
     if (!m) throw new Error(`mapa desconhecido: ${id}`);
     this.map = m;
-    this.player = { x, y, px: x * TS, py: y * TS, dir, moving: false, t: 0, alt: false, hop: 0, turnT: 0, look: 'player' };
+    this.player = { x, y, px: x * TS, py: y * TS, dir, moving: false, t: 0, alt: false, hop: 0, turnT: 0, look: playerLook(this.st) };
     this.npcs = [];
     this.hidden = new Set();
     this.refreshNpcs();

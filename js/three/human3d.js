@@ -23,7 +23,9 @@ export function buildHuman(lookId) {
   root.add(body);
   const hipY = 0.32;
   const shY = 0.6;
-  const robe = ROBE.has(lookId);
+  const fit = L.outfit || null; // roupa do jogador (guarda-roupa)
+  const robe = ROBE.has(lookId) || !!(fit && fit.robe);
+  const pack = lookId === 'player' || !!fit;
 
   // pernas (pivô no quadril)
   const legs = [];
@@ -46,8 +48,19 @@ export function buildHuman(lookId) {
     // cinto
     if (!robe) B.add(GEO.cyl, mix(L.p, OUT, 0.35), { p: [0, 0.345, 0], s: [0.135, 0.035, 0.115] });
     // mochila do trilheiro
-    if (lookId === 'hiker' || lookId === 'player') B.add(roundedBox(0.2, 0.22, 0.1, 0.035), lookId === 'player' ? '#f5b301' : '#92400e', { p: [0, 0.5, -0.14] });
+    if (lookId === 'hiker' || pack) B.add(roundedBox(0.2, 0.22, 0.1, 0.035), pack ? (fit && fit.cape ? mix(fit.cape, OUT, 0.3) : '#f5b301') : '#92400e', { p: [0, 0.5, -0.14] });
     if (CAPE.has(lookId)) B.add(new THREE.CylinderGeometry(0.17, 0.28, 0.5, 20, 1, true, Math.PI * 0.6, Math.PI * 0.8), mix(L.c, OUT, 0.25), { p: [0, 0.37, -0.02] });
+    if (fit && fit.cape) {
+      const capeGeo = new THREE.CylinderGeometry(0.185, 0.31, 0.52, 20, 1, true, Math.PI * 0.42, Math.PI * 1.16);
+      B.add(capeGeo, fit.cape, { p: [0, 0.36, -0.03] });
+      B.add(GEO.torus, mix(fit.cape, '#ffffff', 0.25), { p: [0, 0.6, 0], r: [Math.PI / 2, 0, 0], s: [0.15, 0.13, 0.5] }, 'gloss');
+    }
+    // detalhes brilhantes (armadura de brasa, capa astral)
+    if (fit && fit.glow) {
+      B.add(GEO.torus, fit.glow, { p: [0, 0.345, 0], r: [Math.PI / 2, 0, 0], s: [0.14, 0.12, 0.4] }, 'glow');
+      B.add(GEO.octa, fit.glow, { p: [0, 0.5, 0.115], s: 0.04 }, 'glow');
+    }
+    if (fit && fit.id === 'ajudante') for (const x of [0.07, -0.07]) B.add(GEO.box, fit.p, { p: [x, 0.52, 0.1], r: [0.15, 0, 0], s: [0.035, 0.2, 0.02] });
   }));
 
   // braços (pivô no ombro)
@@ -86,13 +99,85 @@ export function buildHuman(lookId) {
     if (L.long) B.add(GEO.capsule, L.h, { p: [0, -0.16, -0.1], s: [0.36, 0.14, 0.12] });
     if (lookId === 'lia') B.add(GEO.capsule, L.h, { p: [0, 0.02, -0.25], r: [-0.9, 0, 0], s: [0.1, 0.09, 0.1] });
     if (lookId === 'oldman' || lookId === 'grao') B.add(GEO.sphere, L.h, { p: [0, -0.12, 0.13], s: [0.11, 0.07, 0.07] });
-    accessory(B, lookId, L);
+    if (fit) outfitHat(B, fit);
+    else accessory(B, lookId, L);
   }));
   body.add(head);
 
   if (kid) root.scale.setScalar(0.85);
   root.userData.rig = { legs, arms, body, head };
   return root;
+}
+
+/** Chapéus e enfeites de cabeça das roupas do jogador. */
+function outfitHat(B, o) {
+  const a = o.a;
+  const brim = (y, r, color) => B.add(GEO.cyl, color, { p: [0, y, 0.0], s: [r, 0.015, r] });
+  switch (o.hat) {
+    case 'cap':
+      B.add(GEO.hemi, a, { p: [0, 0.07, 0], s: [0.228, 0.17, 0.228] });
+      B.add(GEO.cyl, a, { p: [0, 0.075, 0.18], r: [0.15, 0, 0], s: [0.12, 0.015, 0.1] });
+      B.add(GEO.sphereLo, mix(a, '#ffffff', 0.6), { p: [0, 0.2, 0.12], s: [0.04, 0.03, 0.02] });
+      break;
+    case 'band':
+      B.add(GEO.torus, a, { p: [0, 0.08, 0], r: [Math.PI / 2 - 0.25, 0, 0], s: [0.215, 0.215, 0.45] });
+      B.add(GEO.cone, a, { p: [0, 0.06, -0.24], r: [-1.2, 0, 0.3], s: [0.035, 0.12, 0.02] });
+      break;
+    case 'sailor':
+      B.add(GEO.cyl, a, { p: [0, 0.18, 0], s: [0.17, 0.07, 0.17] });
+      brim(0.15, 0.23, a);
+      B.add(GEO.cyl, '#1e3a8a', { p: [0, 0.2, 0], s: [0.172, 0.02, 0.172] });
+      break;
+    case 'beanie':
+      B.add(GEO.hemi, a, { p: [0, 0.06, 0], s: [0.235, 0.22, 0.235] });
+      B.add(GEO.torus, mix(a, '#7dd3fc', 0.4), { p: [0, 0.07, 0], r: [Math.PI / 2, 0, 0], s: [0.225, 0.225, 0.6] });
+      B.add(GEO.sphere, '#7dd3fc', { p: [0, 0.3, 0], s: 0.06 });
+      break;
+    case 'turban':
+      B.add(GEO.sphere, a, { p: [0, 0.14, 0], s: [0.245, 0.15, 0.245] });
+      B.add(GEO.torus, mix(a, '#b45309', 0.4), { p: [0, 0.1, 0], r: [Math.PI / 2, 0, 0], s: [0.23, 0.23, 0.6] });
+      B.add(GEO.octa, '#f97316', { p: [0, 0.14, 0.23], s: 0.035 }, 'gloss');
+      break;
+    case 'hood':
+      B.add(GEO.cone, a, { p: [0, 0.25, -0.03], r: [-0.2, 0, 0], s: [0.25, 0.42, 0.25] });
+      break;
+    case 'helmet':
+      B.add(GEO.hemi, mix(a, '#7f1d1d', 0.3), { p: [0, 0.06, 0], s: [0.24, 0.21, 0.24] }, 'gloss');
+      B.add(GEO.cone, a, { p: [0, 0.3, -0.02], s: [0.04, 0.14, 0.08] }, 'glow');
+      B.add(GEO.torus, '#facc15', { p: [0, 0.07, 0], r: [Math.PI / 2, 0, 0], s: [0.235, 0.235, 0.3] }, 'gloss');
+      break;
+    case 'wide':
+      B.add(GEO.cyl, a, { p: [0, 0.17, 0], s: [0.17, 0.09, 0.17] });
+      brim(0.13, 0.32, mix(a, OUT, 0.2));
+      break;
+    case 'top':
+      B.add(GEO.cyl, a, { p: [0, 0.27, 0], s: [0.14, 0.22, 0.14] }, 'gloss');
+      brim(0.16, 0.22, a);
+      B.add(GEO.cyl, '#b91c1c', { p: [0, 0.19, 0], s: [0.142, 0.04, 0.142] });
+      break;
+    case 'visor':
+      B.add(roundedBox(0.34, 0.07, 0.06, 0.03), '#0ea5e9', { p: [0, 0.03, 0.19] }, 'gloss');
+      B.add(GEO.torus, a, { p: [0, 0.03, 0], r: [Math.PI / 2, 0, 0], s: [0.215, 0.215, 0.4] });
+      break;
+    case 'star':
+      B.add(GEO.torus, a, { p: [0, 0.13, 0], r: [Math.PI / 2, 0, 0], s: [0.2, 0.2, 0.35] }, 'gloss');
+      B.add(GEO.octa, a, { p: [0, 0.26, 0.12], s: 0.06 }, 'glow');
+      break;
+    case 'crown':
+      for (let i = 0; i < 5; i++) {
+        const t = (i / 5) * Math.PI * 2;
+        B.add(GEO.cone4, a, { p: [Math.sin(t) * 0.13, 0.25, Math.cos(t) * 0.13], s: [0.03, 0.08, 0.03] }, 'gloss');
+      }
+      B.add(GEO.cyl, a, { p: [0, 0.2, 0], s: [0.14, 0.04, 0.14] }, 'gloss');
+      B.add(GEO.octa, '#e11d48', { p: [0, 0.2, 0.14], s: 0.025 }, 'glow');
+      break;
+    case 'circlet':
+      B.add(GEO.torus, a, { p: [0, 0.13, 0], r: [Math.PI / 2, 0, 0], s: [0.2, 0.2, 0.4] }, 'gloss');
+      B.add(GEO.octa, '#c084fc', { p: [0, 0.14, 0.2], s: 0.03 }, 'glow');
+      break;
+    default:
+      break;
+  }
 }
 
 function accessory(B, id, L) {

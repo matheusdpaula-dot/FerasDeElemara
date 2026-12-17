@@ -26,6 +26,8 @@ export function newState(name = 'Kai') {
     time: 0,
     steps: 0,
     created: Date.now(),
+    outfit: 'classico',
+    outfits: ['classico'],
     options: { textSpeed: 2, music: true, sfx: true, guide: true },
   };
 }
