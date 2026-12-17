@@ -427,3 +427,24 @@ button { font-family: inherit; color: inherit; -webkit-tap-highlight-color: tran
 #signs .sign-posto b { color: #dc2626; font-size: 1.15em; }
 #signs .sign-templo span { background: linear-gradient(#6d5a8f, #4b3a6b); border-color: #1e1530; color: #fde68a; }
 #signs .sign-torre span { background: linear-gradient(#475569, #1e293b); border-color: #0f172a; color: #fde68a; }
+
+/* cópia do save */
+.panel.prompt.savecode { top: 6%; width: 86cqw; }
+.savecode .sc-help { font-size: 3.4cqw; line-height: 1.35; margin: 1.5cqw 3cqw 0; font-weight: 650; }
+.savecode textarea {
+  display: block;
+  width: calc(100% - 6cqw);
+  height: 30cqw;
+  margin: 2.5cqw auto;
+  font: 12px/1.3 ui-monospace, Menlo, monospace;
+  font-size: max(16px, 3cqw);
+  padding: 1.4cqw;
+  border: 0.6cqw solid var(--ink);
+  border-radius: 1.4cqw;
+  word-break: break-all;
+  resize: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.savecode .row { display: flex; gap: 2cqw; justify-content: center; flex-wrap: wrap; }
+.savecode .sc-msg { min-height: 4cqw; font-size: 3.2cqw; font-weight: 800; margin: 1.5cqw 3cqw 0; color: #166534; }

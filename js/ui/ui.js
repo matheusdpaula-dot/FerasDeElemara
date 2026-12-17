@@ -273,3 +273,75 @@ export function promptText(title, value = '', max = 10) {
     $('.ok', panel).addEventListener('click', finish);
   });
 }
+
+/**
+ * Painel do código do save.
+ * mode 'export': mostra o código com o botão Copiar. mode 'import': campo para colar; devolve o texto ou null.
+ */
+export function saveCodePanel(mode, code = '') {
+  const panel = document.createElement('div');
+  panel.className = 'panel prompt savecode';
+  const exp = mode === 'export';
+  panel.innerHTML = `<div class="panel-title">${exp ? 'Cópia do save' : 'Colar save'}</div>
+    <p class="sc-help">${
+      exp
+        ? 'Toque em <b>Copiar</b> e guarde o código num lugar seguro (Notas ou WhatsApp). Para recuperar, use <b>Colar save</b>.'
+        : 'Cole aqui o código que você copiou. O jogo salvo neste aparelho será trocado por ele.'
+    }</p>
+    <textarea spellcheck="false" autocomplete="off" autocapitalize="off" ${exp ? 'readonly' : 'placeholder="ELEMARA1-…"'}></textarea>
+    <div class="row">${exp ? '<button class="btn ok">Copiar</button>' : '<button class="btn paste">Colar</button><button class="btn ok">Carregar</button>'}<button class="btn no">${exp ? 'Fechar' : 'Cancelar'}</button></div>
+    <p class="sc-msg"></p>`;
+  $('#overlay').appendChild(panel);
+  const ta = $('textarea', panel);
+  const msg = $('.sc-msg', panel);
+  ta.value = code;
+  return new Promise((resolve) => {
+    const finish = (v) => {
+      pop();
+      panel.remove();
+      resolve(v);
+    };
+    const pop = Input.push((btn) => {
+      if (document.activeElement === ta) return;
+      if (btn === 'b') finish(null);
+    });
+    const copy = async () => {
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(code);
+        ok = true;
+      } catch {
+        // sem acesso à área de transferência: seleciona o texto para copiar à mão
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, code.length);
+        try {
+          ok = document.execCommand('copy');
+        } catch {
+          ok = false;
+        }
+      }
+      msg.textContent = ok ? '✔ Código copiado! Cole em Notas ou mande para você no WhatsApp.' : 'Selecione o texto acima e toque em Copiar.';
+    };
+    $('.no', panel).addEventListener('click', () => finish(null));
+    if (exp) $('.ok', panel).addEventListener('click', copy);
+    else {
+      $('.paste', panel).addEventListener('click', async () => {
+        try {
+          ta.value = await navigator.clipboard.readText();
+        } catch {
+          ta.focus();
+          msg.textContent = 'Toque e segure no campo e escolha Colar.';
+        }
+      });
+      $('.ok', panel).addEventListener('click', () => {
+        const v = ta.value.trim();
+        if (!v) {
+          msg.textContent = 'O campo está vazio. Cole o código primeiro.';
+          return;
+        }
+        finish(v);
+      });
+    }
+  });
+}

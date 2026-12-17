@@ -1055,6 +1055,8 @@ export function openOptions(game) {
     { key: 'sfx', label: 'Efeitos sonoros' },
     { key: 'guide', label: 'Seta de objetivo' },
     { key: 'gfx', label: 'Gráficos' },
+    { key: 'backup', label: 'Cópia do save' },
+    { key: 'restore', label: 'Colar save' },
     { key: 'done', label: 'Pronto' },
   ];
   const val = (k) => {
@@ -1093,6 +1095,8 @@ export function openOptions(game) {
         sfx: 'Liga ou desliga os sons de botões, golpes e passos.',
         guide: 'Mostra uma seta no mapa apontando para o próximo objetivo (e para a saída certa).',
         gfx: webglAvailable() ? '3D: mundo, pessoas e feras em modelos 3D. Clássico: o visual em pixel art, mais leve para aparelhos antigos.' : 'Este aparelho não tem suporte a 3D; o jogo usa o visual clássico.',
+        backup: 'Gera um código com todo o seu jogo. Copie e guarde (Notas, WhatsApp) antes de reinstalar o app ou trocar de celular.',
+        restore: 'Cola um código copiado antes e troca o jogo deste aparelho por ele.',
         done: 'Volta para o menu.',
       }[k];
       return `<div class="m-desc"><div><p>${t}</p></div></div>`;
@@ -1112,6 +1116,8 @@ export function openOptions(game) {
     onPick: (i, tab, api) => {
       const k = rows[i].key;
       if (k === 'done') return api.finish(null);
+      if (k === 'backup') return game.backupSave();
+      if (k === 'restore') return game.restoreSave();
       if (k === 'textSpeed') o.textSpeed = (o.textSpeed % 3) + 1;
       else if (k === 'guide') o.guide = o.guide === false;
       else if (k === 'gfx') toggleGfx();

@@ -1,7 +1,7 @@
 // Feras de Elemara — o núcleo: liga o mundo, os scripts, as batalhas, os menus e o salvamento.
 import { setupInput, Input } from './engine/input.js';
 import { Audio } from './engine/audio.js';
-import { newState, hasSave, loadSave, writeSave, deleteSave } from './engine/save.js';
+import { newState, hasSave, loadSave, writeSave, deleteSave, exportSave, parseSaveCode } from './engine/save.js';
 import { prewarm } from './art/gfx.js';
 import { unlockOutfits } from './data/outfits.js';
 import { NEW_LEGENDS, legendAwake, creatorReady, CREATOR_FLAG } from './data/legends.js';
@@ -14,7 +14,7 @@ import { makeS, ScriptAbort, fillText, itemLabel, SELO_NAMES } from './world/scr
 import { TRAINERS } from './world/trainers.js';
 import { runBattle } from './ui/battle.js';
 import { openStartMenu, hideMonCard } from './ui/menus.js';
-import { say, ask, choose, fade, banner, wait, setTextSpeed, closeDialog, esc, toast } from './ui/ui.js';
+import { say, ask, choose, fade, banner, wait, setTextSpeed, closeDialog, esc, toast, saveCodePanel } from './ui/ui.js';
 import { createMon, healMon } from './battle/mon.js';
 import { SPECIES } from './data/species.js';
 import { ITEMS } from './data/items.js';
@@ -99,6 +99,33 @@ class Game {
       text = '★ Nova missão: A lenda criadora! Volte para Vila Aurora.';
     }
     if (text) setTimeout(() => { Audio.sfx('level'); toast(text, 3600); }, 1400);
+  }
+
+  /** Mostra o código do jogo salvo para copiar (Opções → Cópia do save). */
+  async backupSave() {
+    if (this.state) this.save();
+    const st = this.state || loadSave();
+    if (!st) return say('Ainda não há jogo salvo neste aparelho.');
+    await saveCodePanel('export', exportSave(st));
+  }
+
+  /** Pede um código de save e, se for válido, troca o jogo deste aparelho por ele (recarrega a página). */
+  async restoreSave() {
+    const code = await saveCodePanel('import');
+    if (code == null) return false;
+    const st = parseSaveCode(code);
+    if (!st) {
+      await say('Esse código não é um save de Feras de Elemara. Confira se copiou o código inteiro.');
+      return false;
+    }
+    const sub = `${st.name || 'sem nome'} · ${st.selos.length} selos · ${st.party.length} feras no time`;
+    if (!(await ask(`Carregar este jogo? (${sub}) O jogo salvo atual deste aparelho será trocado.`))) return false;
+    this.state = null; // não deixa o jogo atual se gravar por cima
+    writeSave(st);
+    toast('✔ Save carregado! Abrindo o jogo…', 1500);
+    await wait(900);
+    location.reload();
+    return true;
   }
 
   /** Roupas novas conquistadas (templos, nível das feras, conquistas): avisa com um balão. */
@@ -709,7 +736,12 @@ class Game {
       const items = [];
       if (saved) items.push({ label: 'Continuar', value: 'cont', sub: `${esc(saved.name)} · ${saved.selos.length} selos · ${fmtTime(saved.time)}` });
       items.push({ label: 'Novo jogo', value: 'new' });
+      items.push({ label: 'Colar save', value: 'restore', sub: 'Recuperar um jogo copiado' });
       const v = await choose(items, { cls: 'title-menu', cancel: false, parent: el });
+      if (v === 'restore') {
+        await this.restoreSave();
+        continue;
+      }
       if (v === 'cont') {
         el.remove();
         return this.continueGame(saved);

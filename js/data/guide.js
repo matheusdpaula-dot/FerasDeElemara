@@ -151,6 +151,18 @@ export function bossTip(trainerId, liaStarter) {
   return tip;
 }
 
+const WAKE = { selo_geada: 'do Selo da Geada', selo_duna: 'do Selo da Duna', selo_brasa: 'do Selo da Brasa', campeao: 'de vencer a Torre' };
+
+/** Lendas esquecidas: as despertas primeiro (com seta); as que ainda dormem dizem quando acordam (sem seta). */
+function legendSteps(st) {
+  const awake = (l) => f(st, l.req) || f(st, l.id);
+  const step = (l) =>
+    awake(l)
+      ? { key: l.id, ...S[l.id] }
+      : { key: l.id, text: `💤 ${l.name} ainda dorme. Desperta depois ${WAKE[l.req] || 'de avançar na jornada'}.`, where: l.where, done: (s) => f(s, l.id), target: null };
+  return [...NEW_LEGENDS.filter(awake), ...NEW_LEGENDS.filter((l) => !awake(l))].map(step);
+}
+
 /** A jornada principal, em ordem. */
 const MAIN = ['lab', 'inicial', 'lia1', 'carta', 'moinho_porta', 'moinho_livre', 'selo_vento', 'lia2', 'armazem_porta', 'engrenagem', 'farol', 'selo_mare', 'lia3', 'selo_geada', 'ruinas', 'duna_volta', 'selo_duna', 'lia4', 'selo_nevoa', 'forja_porta', 'rasgo2', 'nyx', 'selo_brasa', 'passe', 'lanterna', 'torre1', 'torre2', 'torre3', 'torre4', 'topo'];
 
@@ -170,7 +182,7 @@ export function questSteps(id, st) {
     case 'q_selos': return pick('selo_vento', 'selo_mare', 'selo_geada', 'selo_duna', 'selo_nevoa', 'selo_brasa');
     case 'q_torre': return pick('lanterna', 'torre1', 'torre2', 'torre3', 'torre4', 'topo');
     case 'q_lendas': return pick('terravox', 'voltempest', 'solarion', 'abismara');
-    case 'q_lendas2': return pick(...NEW_LEGENDS.map((l) => l.id));
+    case 'q_lendas2': return legendSteps(st);
     case 'q_criador': return pick(CREATOR.id);
     case 'q_cartas': return pick('cartas_falar', 'carta1', 'carta2', 'carta3', 'cartas_dar');
     case 'q_pesca': return pick('pesca_pegar', 'pesca_dar');
