@@ -764,6 +764,8 @@ class Game {
       el.addEventListener('click', go);
     });
     el.querySelector('.t-press').remove();
+    // com a tela parada (menu), prepara o mundo 3D em segundo plano
+    this.gfxReady = new Promise((r) => setTimeout(r, 60)).then(() => this.world.startGfx());
     for (;;) {
       const saved = hasSave() ? loadSave() : null;
       const items = [];
@@ -804,6 +806,7 @@ class Game {
     }
     hideMonCard();
     closeDialog();
+    await this.gfxReady;
     this.enterMap('quarto', 3, 3, 'down');
     this.save();
     await wait(200);
@@ -821,6 +824,7 @@ class Game {
       saved.x = h.x;
       saved.y = h.y;
     }
+    await this.gfxReady;
     this.enterMap(saved.map, saved.x, saved.y, saved.dir);
     banner(this.world.map.name);
     await wait(150);
@@ -869,13 +873,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     .register('./sw.js', { updateViaCache: 'none' })
     .then((reg) => reg.update())
     .catch(() => {});
-  // versão nova instalada: recarrega sozinho se ainda estiver na tela de título (no meio do jogo, vale na próxima abertura)
-  let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (reloaded || (window.game && window.game.state)) return;
-    reloaded = true;
-    location.reload();
-  });
+  // o service worker busca sempre a versão nova na rede primeiro: não precisa recarregar a página (o recarregamento
+  // automático fazia a tela inicial piscar quando saía versão nova)
 }
 
 export { game, SELO_NAMES };

@@ -50,8 +50,17 @@ export class World {
     this.hidden = new Set();
     this.r3d = null;
     this.use3d = false;
+    this._p3d = null;
+    // o 3D só é montado depois da tela inicial (montar texturas e placa de vídeo trava a tela por um instante)
+    this.gfxStarted = false;
+    onGfxChange(() => this.gfxStarted && this.setupGfx());
+  }
+
+  /** Começa a preparar os gráficos; devolve uma promessa que termina quando o 3D (se ligado) está pronto. */
+  startGfx() {
+    this.gfxStarted = true;
     this.setupGfx();
-    onGfxChange(() => this.setupGfx());
+    return this._p3d || Promise.resolve();
   }
 
   /** Liga ou desliga o mundo 3D (um segundo canvas, atrás deste, que vira só a camada de balões e setas). */
@@ -73,7 +82,7 @@ export class World {
     }
     if (this._loading3d) return;
     this._loading3d = true;
-    import('../three/world3d.js')
+    this._p3d = import('../three/world3d.js')
       .then(({ World3D }) => {
         if (gfxMode() !== '3d') return;
         const cv = document.createElement('canvas');
