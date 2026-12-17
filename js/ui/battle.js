@@ -257,6 +257,7 @@ class BattleScreen {
         <div class="bi-top"><span class="bi-name"></span><span class="bi-caught orb-s" title="Já capturada"></span><span class="bi-lv"></span></div>
         <div class="bi-mid"><span class="bi-els"></span><span class="bi-st"></span></div>
         <div class="bi-hp"><b>PV</b><div class="bar"><i></i></div></div>
+        <div class="bi-num"></div>
       </div>
       <div class="bt-info player off">
         <div class="bi-top"><span class="bi-name"></span><span class="bi-st"></span><span class="bi-lv"></span></div>
@@ -1060,7 +1061,7 @@ class BattleScreen {
     bar.firstElementChild.style.width = `${pct * 100}%`;
     bar.classList.toggle('y', pct <= 0.5 && pct > 0.2);
     bar.classList.toggle('r', pct <= 0.2);
-    if (side === 'player') box.querySelector('.bi-num').textContent = `${Math.ceil(v)}/${max}`;
+    box.querySelector('.bi-num').textContent = `${Math.ceil(v)}/${max}`;
   }
 
   setXpBar(frac) {

@@ -115,3 +115,30 @@ export const POOLS = {
   sombra: { fis: ['golpebaixo', 'mordida', 'garranoturna'], esp: ['bolasombria', 'abismo'], est: ['olharsombrio'] },
   luz: { fis: ['lancaluz'], esp: ['brilho', 'raiodeluz', 'explosaoestelar'], est: ['clarao', 'bencao'] },
 };
+
+const ST_TXT = { qmd: 'queimar o alvo', env: 'envenenar o alvo', par: 'paralisar o alvo', son: 'fazer o alvo dormir', cng: 'congelar o alvo' };
+const STAT_TXT = { atk: 'o Ataque', def: 'a Defesa', esp: 'o Especial', vel: 'a Velocidade' };
+const frac = (x) => (x >= 0.49 && x <= 0.51 ? 'metade' : Math.abs(x - 1 / 3) < 0.02 ? 'um terço' : x === 0.25 ? 'um quarto' : `${Math.round(x * 100)}%`);
+
+/** Descrição do golpe em português, montada a partir dos números (poder, precisão e efeitos). */
+export function moveDesc(m) {
+  if (!m) return '';
+  const out = [];
+  if (m.cat === 'est') out.push(m.acc >= 100 ? 'Golpe de efeito, sem dano.' : `Golpe de efeito, sem dano (${m.acc}% de precisão).`);
+  else out.push(`Ataque ${m.cat === 'fis' ? 'físico' : 'especial'} com poder ${m.pow} e ${m.acc}% de precisão.`);
+  if (m.prio) out.push('Sempre age primeiro.');
+  if (m.crit) out.push('Acerta golpes críticos com mais facilidade.');
+  if (m.drain) out.push(`Recupera vida igual a ${frac(m.drain)} do dano causado.`);
+  if (m.recoil) out.push(`Quem usa sofre ${frac(m.recoil)} do dano de volta.`);
+  if (m.heal) out.push(`Recupera ${frac(m.heal)} da vida de quem usa.`);
+  if (m.st) {
+    const v = ST_TXT[m.st] || 'atrapalhar o alvo';
+    out.push(!m.ch || m.ch >= 100 ? `Tenta ${v}.` : `${m.ch}% de chance de ${v}.`);
+  }
+  if (m.stat) {
+    const what = STAT_TXT[m.stat] || 'um atributo';
+    const how = `${m.n > 0 ? 'Aumenta' : 'Diminui'}${Math.abs(m.n) >= 2 ? ' muito' : ''} ${what} ${m.self ? 'de quem usa' : 'do alvo'}`;
+    out.push(m.ch && m.ch < 100 && m.cat !== 'est' ? `${m.ch}% de chance: ${how.charAt(0).toLowerCase() + how.slice(1)}.` : `${how}.`);
+  }
+  return out.join(' ');
+}

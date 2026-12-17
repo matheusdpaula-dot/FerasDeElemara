@@ -1,4 +1,4 @@
-// Gera os ícones do app (PNG) a partir da arte do Fagulim. Uso: node tools/icons.mjs
+// Gera os ícones do app (PNG) a partir da arte de Elemarion, a lenda criadora. Uso: node tools/icons.mjs
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { creatureSVG } from '../js/art/creatures.js';
@@ -6,11 +6,21 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const svg = creatureSVG('fagulim');
+const svg = creatureSVG('elemarion');
+// estrelinhas fixas no céu (fora do centro, onde fica a fera)
+let seed = 11;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const stars = [];
+while (stars.length < 34) {
+  const x = rnd() * 100, y = rnd() * 100;
+  if (Math.hypot(x - 50, y - 50) < 36) continue;
+  stars.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.25 + rnd() * 0.55).toFixed(2)}" fill="#fff" opacity="${(0.5 + rnd() * 0.5).toFixed(2)}"/>`);
+}
 const html = (size) => `<!DOCTYPE html><html><body style="margin:0">
-<div style="width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;overflow:hidden;
-background:radial-gradient(circle at 50% 38%,#ffd37a 0%,#f08a5d 38%,#6b3f8f 75%,#2b1f57 100%);">
-<div style="width:${size * 0.78}px;height:${size * 0.78}px;transform:scale(1.75) translateY(-9%)">${svg.replace('<svg', '<svg width="100%" height="100%"')}</div></div></body></html>`;
+<div style="position:relative;width:${size}px;height:${size}px;overflow:hidden;
+background:radial-gradient(circle at 50% 46%,#fff4c7 0%,#f9cf6e 16%,#a78bfa 42%,#4c2a9c 72%,#1a1042 100%);">
+<svg viewBox="0 0 100 100" width="${size}" height="${size}" style="position:absolute;inset:0">${stars.join('')}</svg>
+<div style="position:absolute;left:${size * 0.06}px;top:${size * 0.05}px;width:${size * 0.88}px;height:${size * 0.88}px">${svg.replace('<svg', '<svg width="100%" height="100%"')}</div></div></body></html>`;
 const browser = await chromium.launch();
 const page = await browser.newPage();
 for (const [name, size] of [['icon-512.png', 512], ['icon-192.png', 192], ['apple-touch-icon.png', 180]]) {

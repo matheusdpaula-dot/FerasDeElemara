@@ -1,7 +1,7 @@
 // Menus do jogo: menu principal, Feras, ficha, Bolsa, Bestiário, Missões, Cartão, Opções, Loja, Guarda-Cristal e o
 // cartão grande de fera. Tudo é HTML dentro de #overlay, navegável pelo direcional/A/B (Input.push) e por toque.
 import { SPECIES, SPECIES_LIST } from '../data/species.js';
-import { MOVES } from '../data/moves.js';
+import { MOVES, moveDesc } from '../data/moves.js';
 import { ITEMS, SHOP_STOCK } from '../data/items.js';
 import { ELEMENTS } from '../data/elements.js';
 import { QUESTS } from '../data/quests.js';
@@ -468,7 +468,7 @@ function summaryHTML(mon, n, total) {
       const m = MOVES[id];
       const e = ELEMENTS[m.el] || ELEMENTS.comum;
       const cat = { fis: 'Físico', esp: 'Especial', est: 'Efeito' }[m.cat];
-      return `<div class="m-move" style="--el:${e.color};--el-dark:${e.dark}"><span class="m-mv-n">${esc(m.name)}</span><span class="m-mv-i">${e.name} · ${cat}${m.pow ? ` · ${m.pow}` : ''}</span><span class="m-mv-pp">PP ${pp}/${m.pp}</span></div>`;
+      return `<div class="m-move" style="--el:${e.color};--el-dark:${e.dark}"><span class="m-mv-n">${esc(m.name)}</span><span class="m-mv-i">${e.name} · ${cat}${m.pow ? ` · ${m.pow}` : ''}</span><span class="m-mv-pp">PP ${pp}/${m.pp}</span><span class="m-mv-d">${esc(moveDesc(m))}</span></div>`;
     })
     .join('');
   const el = ELEMENTS[sp.types[0]] || ELEMENTS.comum;

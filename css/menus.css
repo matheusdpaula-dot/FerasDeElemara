@@ -282,7 +282,7 @@
 .m-xp-t i { display: block; height: 100%; background: #38bdf8; }
 .m-xp small { grid-column: 1 / -1; text-align: right; font-size: 2.6cqw; color: #6b6178; font-weight: 750; }
 .m-sum-evo { font-size: 2.7cqw; color: #7a6f86; font-weight: 750; }
-.m-moves { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 1cqw; align-content: start; }
+.m-moves { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr; gap: 1cqw; align-content: start; }
 .m-move {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -296,6 +296,7 @@
 }
 .m-mv-n { font-weight: 900; font-size: 3.1cqw; line-height: 1.15; overflow-wrap: anywhere; }
 .m-mv-i { grid-column: 1; font-size: 2.5cqw; color: #6b6178; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-mv-d { grid-column: 1 / -1; font-size: 2.45cqw; line-height: 1.25; color: #4b4358; font-weight: 650; margin-top: 0.3cqw; }
 .m-mv-pp { grid-column: 2; grid-row: 1 / span 2; font-size: 2.8cqw; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--el-dark, #333); }
 
 /* ---------------------------------------------------------------- Bestiário */
