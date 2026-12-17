@@ -98,6 +98,13 @@ class Game {
     for (const m of this.state.party) healMon(m);
   }
 
+  /** Depois de cada vitória, as feras do time voltam com vida e energia cheias (e sem problemas de estado). */
+  healAfterWin() {
+    if (!this.state.party.length) return;
+    this.healParty();
+    setTimeout(() => toast('✚ Vitória! Vida e energia das suas feras recuperadas.', 2000), 350);
+  }
+
   addMon(mon) {
     if (this.state.party.length < 6) {
       this.state.party.push(mon);
@@ -463,6 +470,7 @@ class Game {
     }
     if (r === 'win') this.state.defeated[id] = true;
     if (r === 'lose' && canLose) this.healParty();
+    if (r === 'win') this.healAfterWin();
     this.restoreMusic();
     this.save();
     return r;
@@ -477,6 +485,7 @@ class Game {
     } finally {
       this.lock--;
     }
+    if (r === 'win' || r === 'caught') this.healAfterWin();
     this.restoreMusic();
     this.save();
     return r;
