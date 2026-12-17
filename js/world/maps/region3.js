@@ -631,7 +631,7 @@ export const REGION3 = [
       'TT,,,,,,...:.....,,,,,TT',
       'TT,,,,,,...:....,,,,,,TT',
       'TT,,,,,....:::...,,,,,TT',
-      'TT...........:.RRRR...TT',
+      'TT...........:.RRRR...2.',
       'TT...........:.RRRR...TT',
       'TT...........:.WDNW...TT',
       'TTvvvvvvvvv..:::::.vvvTT',
@@ -645,8 +645,11 @@ export const REGION3 = [
       'TTTTTTTTTTTTTTTTTTTTTTTT',
     ],
     links: ['torre1', 'posto_planalto', 'estrada'],
+    edges: { e: 'trilha_celeste' },
     npcs: {
       1: { id: 'veterano', name: 'Veterano Osvaldo', look: 'oldman', dir: 'down', talk: 'planalto_veterano' },
+      // a passagem para o Vale Celeste (Região 4) só abre para a Lenda de Elemara
+      2: { id: 'guarda_vale', name: 'Guardião da Trilha', look: 'guard', dir: 'left', talk: 'guarda_vale', if: '!campeao' },
     },
     items: [{ item: 'curatotal', n: 2, hidden: true }, { item: 'pocaomax', n: 1 }],
     signs: [

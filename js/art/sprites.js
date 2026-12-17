@@ -112,6 +112,11 @@ export const LOOKS = {
   celeste: { h: '#bae6fd', s: '#f6cfae', c: '#fef9c3', p: '#0ea5e9', b: '#0369a1', long: true },
   ferro: { h: '#374151', s: '#c98a5f', c: '#94a3b8', p: '#334155', b: '#0f172a' },
   umbra: { h: '#1e1b4b', s: '#e9d5ff', c: '#581c87', p: '#3b0764', b: '#0f172a', long: true },
+  // Liga Celeste (Vale Celeste)
+  as_verdana: { h: '#166534', s: '#e8b48a', c: '#16a34a', p: '#14532d', b: '#422006', long: true, hat: '#facc15', outfit: { hat: 'circlet', a: '#facc15', cape: '#15803d', robe: true } },
+  as_boreas: { h: '#e2e8f0', s: '#f2c49b', c: '#bae6fd', p: '#1e3a8a', b: '#0f172a', hat: '#e0f2fe', outfit: { hat: 'helmet', a: '#e0f2fe', cape: '#60a5fa' } },
+  as_maris: { h: '#0e7490', s: '#c98a5f', c: '#06b6d4', p: '#f8fafc', b: '#0c4a6e', long: true, hat: '#f8fafc', outfit: { hat: 'band', a: '#f8fafc', cape: '#0891b2' } },
+  as_astra: { h: '#fde68a', s: '#f6cfae', c: '#1e1b4b', p: '#f8fafc', b: '#facc15', long: true, hat: '#facc15', outfit: { hat: 'crown', a: '#facc15', cape: '#facc15', glow: '#fde68a', robe: true } },
 };
 
 const cache = new Map();

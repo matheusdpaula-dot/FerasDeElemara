@@ -93,6 +93,11 @@ export const QUESTS = {
     desc: 'Seis feras lendárias que ninguém via há séculos estão despertando: Glaciara, Sylvaria, Ignivorax, Tsunareth, Umbralis e Aurorael. Algumas acordam com os selos dos templos, outras só depois da Torre.',
     done: 'Você encontrou as seis lendas esquecidas. Os livros de história vão ter que ser reescritos!',
   },
+  q_celeste: {
+    title: 'A Liga Celeste',
+    desc: 'No Vale Celeste, a leste do Planalto dos Mestres, a Liga Celeste desafia quem já venceu a Torre: três Ases e a Soberana Astra.',
+    done: 'Você venceu a Soberana Astra e se tornou a estrela da Liga Celeste!',
+  },
   q_criador: {
     title: 'A lenda criadora',
     desc: 'Dizem que quem encontrar as dez lendas de Elemara vai conhecer Elemarion, a fera que criou o mundo. Ela espera onde tudo começou.',

@@ -45,6 +45,7 @@ const DONE = {
   forja_porta: ['forja_porta'], rasgo2: ['rasgo2'], nyx: ['eclipse_derrotado'], selo_brasa: ['selo_brasa'], passe: ['torre_liberada'], lanterna: ['dalva_lanterna'],
   torre1: ['torre1_ok'], torre2: ['torre2_ok'], torre3: ['torre3_ok'], torre4: ['torre4_ok'], topo: ['campeao'],
   terravox: ['terravox'], voltempest: ['voltempest'], solarion: ['solarion'], abismara: ['abismara'],
+  vale: ['vale_visto'], as_verdana: ['as_verdana_ok'], as_boreas: ['as_boreas_ok'], as_maris: ['as_maris_ok'], as_astra: ['as_astra_ok'],
   glaciara: ['glaciara'], sylvaria: ['sylvaria'], ignivorax: ['ignivorax'], tsunareth: ['tsunareth'], umbralis: ['umbralis'], aurorael: ['aurorael'], elemarion: ['elemarion'],
 };
 const seen = [];

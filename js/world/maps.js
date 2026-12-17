@@ -7,6 +7,7 @@ import { LEGEND } from '../art/tiles.js';
 import { REGION1 } from './maps/region1.js';
 import { REGION2 } from './maps/region2.js';
 import { REGION3 } from './maps/region3.js';
+import { REGION4 } from './maps/region4.js';
 import { SIDEQUESTS } from '../data/sidequests.js';
 import { NEW_LEGENDS, CREATOR, CREATOR_FLAG } from '../data/legends.js';
 
@@ -173,7 +174,7 @@ function linkAll() {
   }
 }
 
-for (const def of [...REGION1, ...REGION2, ...REGION3]) {
+for (const def of [...REGION1, ...REGION2, ...REGION3, ...REGION4]) {
   if (MAPS[def.id]) throw new Error(`mapa repetido: ${def.id}`);
   MAPS[def.id] = build(def);
 }

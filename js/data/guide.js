@@ -78,6 +78,15 @@ const S = {
   solarion: { text: 'Solarion brilha no alto das Ruínas de Âmbar.', where: 'Ruínas de Âmbar', done: (st) => f(st, 'solarion'), target: { map: 'ruinas', npc: 'solarion' } },
   abismara: { text: 'Abismara se esconde no sul do Pântano Névoa.', where: 'Pântano Névoa', done: (st) => f(st, 'abismara'), target: { map: 'pantano', npc: 'abismara' } },
 };
+const beat = (st, id) => f(st, `${id}_ok`) || !!(st.defeated && st.defeated[id]);
+Object.assign(S, {
+  vale: { text: 'Vá até o Vale Celeste: a trilha fica a leste do Planalto dos Mestres.', where: 'Trilha das Nuvens', done: (st) => f(st, 'vale_visto'), target: { map: 'trilha_celeste', x: 3, y: 6 } },
+  as_verdana: { text: 'Desafie a Ás Verdana, na clareira oeste da Floresta Anciã (norte da Vila Celeste).', where: 'Floresta Anciã', done: (st) => beat(st, 'as_verdana'), target: { map: 'floresta_ancia', npc: 'verdana' } },
+  as_boreas: { text: 'Atravesse a Gruta de Cristal e desafie o Ás Bóreas no topo do Cume da Aurora.', where: 'Cume da Aurora', done: (st) => beat(st, 'as_boreas'), target: { map: 'cume_aurora', npc: 'boreas' } },
+  as_maris: { text: 'Desafie a Ás Maris na ponta do píer da Costa Estelar (leste da Vila Celeste).', where: 'Costa Estelar', done: (st) => beat(st, 'as_maris'), target: { map: 'costa_estelar', npc: 'maris' } },
+  as_astra: { text: 'Enfrente a Soberana Astra na Arena Celeste, na Cidade Áurea.', where: 'Arena Celeste', done: (st) => beat(st, 'as_astra'), target: { map: 'arena_celeste', npc: 'astra' } },
+});
+const LIGA = ['vale', 'as_verdana', 'as_boreas', 'as_maris', 'as_astra'];
 for (const l of ALL_NEW) S[l.id] = { text: l.hint, where: l.where, done: (st) => f(st, l.id), target: { map: l.map, npc: l.id } };
 
 // ------------------------------------------------------------------ passos das missões dos lugares
@@ -184,6 +193,7 @@ export function questSteps(id, st) {
     case 'q_lendas': return pick('terravox', 'voltempest', 'solarion', 'abismara');
     case 'q_lendas2': return legendSteps(st);
     case 'q_criador': return pick(CREATOR.id);
+    case 'q_celeste': return pick(...LIGA);
     case 'q_cartas': return pick('cartas_falar', 'carta1', 'carta2', 'carta3', 'cartas_dar');
     case 'q_pesca': return pick('pesca_pegar', 'pesca_dar');
     case 'q_tico': return pick('tico_fogo', 'tico_dar');
@@ -215,6 +225,8 @@ export function mainObjective(st) {
   for (const k of MAIN) if (!S[k].done(st)) return { key: k, quest: 'principal', ...S[k] };
   // depois da Torre: lendas que faltam
   for (const k of ['terravox', 'voltempest', 'solarion', 'abismara']) if (!S[k].done(st)) return { key: k, quest: 'q_lendas', ...S[k] };
+  // o Vale Celeste e a Liga Celeste
+  for (const k of LIGA) if (!S[k].done(st)) return { key: k, quest: 'q_celeste', ...S[k] };
   // lendas esquecidas que já despertaram e, por fim, a lenda criadora
   for (const l of ALL_NEW) if (legendAwake(st, l)) return { key: l.id, quest: l.id === CREATOR.id ? 'q_criador' : 'q_lendas2', ...S[l.id] };
   return null;

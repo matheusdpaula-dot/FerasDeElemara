@@ -3,6 +3,7 @@
 // music: 'trainer' (padrão) | 'eclipse' | 'boss' · bg: fundo da batalha (opcional; sem ele vale o do mapa).
 // Falas podem usar {nome}, {inicial} e {lia_inicial}.
 import { SQ_TRAINERS } from '../data/sidequests.js';
+import { TRAINERS_R4 } from './trainers4.js';
 
 export const TRAINERS = {
   // =============================================================================================== LIA (rival)
@@ -1115,7 +1116,7 @@ export const TRAINERS = {
     after: 'Desde aquele dia no Bosque, nunca mais esqueci as poções. Só o lanche. Ninguém é perfeito.',
   },
 };
-Object.assign(TRAINERS, SQ_TRAINERS);
+Object.assign(TRAINERS, TRAINERS_R4, SQ_TRAINERS);
 
 /** Prêmio em dinheiro de um domador (com segurança, caso falte). */
 export function trainerPrize(t) {
@@ -1127,5 +1128,5 @@ export function trainerPrize(t) {
 
 // Chefes (rivais, Guardiões, comandantes do Eclipse e Mestres) escolhem o golpe certo com mais frequência.
 for (const [id, t] of Object.entries(TRAINERS)) {
-  if (/^(lia|g_|m_)/.test(id) || ['mo_sargento', 'rasgo1', 'rasgo2', 'cinza', 'nyx'].includes(id)) t.boss = true;
+  if (/^(lia|g_|m_|as_)/.test(id) || ['mo_sargento', 'rasgo1', 'rasgo2', 'cinza', 'nyx'].includes(id)) t.boss = true;
 }

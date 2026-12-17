@@ -6,11 +6,12 @@ import { SCRIPTS as R3 } from './region3.js';
 import { SCRIPTS as SIDE_NEW, SIDE } from './side.js';
 import { sideScripts } from './sidegen.js';
 import { SCRIPTS as LEGENDS } from './legends.js';
+import { SCRIPTS as R4 } from './region4.js';
 import { ITEMS } from '../../data/items.js';
 
 const GEN = sideScripts(ITEMS);
 
-export const SCRIPTS = { ...COMMON, ...R1, ...R2, ...R3, ...SIDE_NEW, ...GEN.scripts, ...LEGENDS };
+export const SCRIPTS = { ...COMMON, ...R1, ...R2, ...R3, ...SIDE_NEW, ...GEN.scripts, ...LEGENDS, ...R4 };
 
 // missões extras: rodam antes da fala de sempre do NPC; se cuidarem da conversa, a antiga não roda
 for (const [id, extra] of Object.entries(SIDE)) {
