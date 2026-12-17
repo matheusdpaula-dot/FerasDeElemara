@@ -819,7 +819,7 @@ export class World {
       const k = e.moving ? Math.min(1, e.t) : 0;
       const step = e.moving ? Math.abs(Math.sin(k * Math.PI)) : 0;
       const hover = flyer ? (e.follower ? 3 : 5) + Math.sin(this.time * 3) * (e.follower ? 1.2 : 2) : 0;
-      const bob = flyer ? 0 : e.moving ? -step * 2.5 : Math.sin(this.time * 3) * 0.6;
+      const bob = flyer || (sp && sp.plan === 'serpent') ? 0 : e.moving ? -step * 2.5 : Math.sin(this.time * 3) * 0.6;
       // a acompanhante fica do tamanho de um bichinho de estimação ao lado do jogador
       const sz = e.follower ? 19 : 32;
       const sh = e.follower ? 0.65 : 1;
@@ -830,7 +830,11 @@ export class World {
       if (img.complete && img.naturalWidth) {
         ctx.save();
         ctx.translate(x + 8, y + 15 - hover + bob - Math.round(e.hop || 0));
-        if (e.moving && !flyer) ctx.rotate((back ? 1 : -1) * Math.sin(k * Math.PI * 2) * 0.08);
+        if (sp && sp.plan === 'serpent') {
+          // serpente: o corpo estica e encolhe de leve, em ondas (rasteja em vez de pular)
+          const w = Math.sin(this.time * (e.moving ? 12 : 2.5));
+          ctx.transform(1 + w * (e.moving ? 0.07 : 0.02), 0, w * (e.moving ? 0.12 : 0.03), 1 - w * (e.moving ? 0.04 : 0.01), 0, 0);
+        } else if (e.moving && !flyer) ctx.rotate((back ? 1 : -1) * Math.sin(k * Math.PI * 2) * 0.08);
         ctx.drawImage(img, -sz / 2, -sz + (e.follower ? 2 : 4), sz, sz);
         ctx.restore();
       }

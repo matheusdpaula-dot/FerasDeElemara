@@ -382,7 +382,22 @@ function serpent(g, c) {
   const W = 10 + 5 * g;
   const hy = 44 - 3 * g;
   const d = `M 88 84 C 76 92 56 90 56 80 C 56 70 74 70 70 58 C 66 48 50 54 44 ${n(hy + 10)}`;
-  const body = L(d, OUT, W + 4.4) + L(d, c.main, W) + L(d, c.detail, W * 0.3, 'opacity="0.75" stroke-dasharray="3 3"');
+  let body = L(d, OUT, W + 4.4) + L(d, c.main, W) + L(d, c.detail, W * 0.3, 'opacity="0.75" stroke-dasharray="3 3"');
+  if (WING.anim) {
+    // rastejo: uma onda corre pelo corpo da cauda até o pescoço; a cabeça fica firme
+    const P = [[88, 84], [76, 92], [56, 90], [56, 80], [56, 70], [74, 70], [70, 58], [66, 48], [50, 54], [44, hy + 10]];
+    const dOf = (ph) => {
+      const q = P.map(([x, y], i) => {
+        const k = Math.max(0, 1 - i / 8.6) * (i === 0 ? 1.4 : 1);
+        return `${n(x + 3.2 * k * Math.sin(ph - i * 0.8))} ${n(y + 2.4 * k * Math.cos(ph - i * 0.8))}`;
+      });
+      return `M ${q[0]} C ${q[1]} ${q[2]} ${q[3]} C ${q[4]} ${q[5]} ${q[6]} C ${q[7]} ${q[8]} ${q[9]}`;
+    };
+    const vals = [0, 1, 2, 3, 4, 5, 0].map((i) => dOf((i * Math.PI) / 3)).join(';');
+    const d0 = dOf(0);
+    const LA = (col, w, x = '') => L(d0, col, w, x).replace(/\/>$/, `><animate attributeName="d" values="${vals}" dur="1.15s" repeatCount="indefinite"/></path>`);
+    body = LA(OUT, W + 4.4) + LA(c.main, W) + LA(c.detail, W * 0.3, 'opacity="0.75" stroke-dasharray="3 3"');
+  }
   const hr = 11 + 2 * g;
   const hx = 40;
   const head = E(hx, hy, hr * 1.1, hr * 0.92, c.main) + E(hx - hr * 0.85, hy + hr * 0.3, hr * 0.48, hr * 0.32, c.main) + En(hx - hr * 1.12, hy + hr * 0.18, 1.2, 0.9, OUT);

@@ -1,4 +1,4 @@
-// Pessoas em 3D (o jogador e os NPCs), no estilo boneco de cabeça grande. As cores vêm das mesmas paletas da
+// Pessoas em 3D (o jogador e os NPCs), com proporções de gente de verdade (cabeça ~1/6 da altura). As cores vêm das mesmas paletas da
 // arte 2D (LOOKS); cada tipo ganha seus acessórios. A pessoa olha para +Z; os pés ficam em y = 0.
 import { LOOKS } from '../art/sprites.js';
 import { THREE, Builder, GEO, mat, between, roundedBox, mix } from './kit.js';
@@ -21,8 +21,13 @@ export function buildHuman(lookId) {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
+  // as peças são desenhadas na medida antiga (boneco) e esticadas aqui para a proporção real
   const hipY = 0.32;
   const shY = 0.6;
+  const LEG = 1.6; // pernas mais longas
+  const TORSO = 1.45; // tronco mais alto
+  const T0 = 0.3; // base do tronco no desenho
+  const torsoY = (y) => hipY * LEG + (y - T0) * TORSO; // altura real de um ponto do tronco
   const fit = L.outfit || null; // roupa do jogador (guarda-roupa)
   const robe = ROBE.has(lookId) || !!(fit && fit.robe);
   const pack = lookId === 'player' || !!fit;
@@ -31,17 +36,19 @@ export function buildHuman(lookId) {
   const legs = [];
   for (const x of [0.075, -0.075]) {
     const pivot = new THREE.Group();
-    pivot.position.set(x, hipY, 0);
-    pivot.add(part((B) => {
+    pivot.position.set(x, hipY * LEG, 0);
+    const leg = part((B) => {
       B.add(GEO.capsule, L.p, between([0, 0, 0], [0, -0.22, 0], 0.13, 0.13));
-      B.add(roundedBox(0.11, 0.07, 0.16, 0.03), L.b, { p: [0, -hipY + 0.035, 0.025] });
-    }));
+      B.add(roundedBox(0.11, 0.045, 0.16, 0.02), L.b, { p: [0, -hipY + 0.0225, 0.025] });
+    });
+    leg.scale.y = LEG;
+    pivot.add(leg);
     body.add(pivot);
     legs.push(pivot);
   }
 
   // tronco
-  body.add(part((B) => {
+  const torso = part((B) => {
     B.add(GEO.capsule, L.c, { p: [0, 0.47, 0], s: [0.3, 0.16, 0.22] });
     if (robe) B.add(new THREE.CylinderGeometry(0.15, 0.24, 0.32, 20, 1, true), lookId === 'scientist' ? '#f8fafc' : L.c, { p: [0, 0.28, 0] });
     if (lookId === 'scientist') B.add(GEO.capsule, '#f8fafc', { p: [0, 0.47, 0], s: [0.32, 0.165, 0.235] });
@@ -61,34 +68,48 @@ export function buildHuman(lookId) {
       B.add(GEO.octa, fit.glow, { p: [0, 0.5, 0.115], s: 0.04 }, 'glow');
     }
     if (fit && fit.id === 'ajudante') for (const x of [0.07, -0.07]) B.add(GEO.box, fit.p, { p: [x, 0.52, 0.1], r: [0.15, 0, 0], s: [0.035, 0.2, 0.02] });
-  }));
+  });
+  torso.scale.set(1.12, TORSO, 1.05);
+  torso.position.y = torsoY(0) ;
+  body.add(torso);
+  // pescoço
+  body.add(part((B) => B.add(GEO.cyl, L.s, { p: [0, torsoY(0.64), 0], s: [0.055, 0.09, 0.055] })));
 
   // braços (pivô no ombro)
   const arms = [];
   for (const x of [0.175, -0.175]) {
     const pivot = new THREE.Group();
-    pivot.position.set(x, shY, 0);
-    pivot.add(part((B) => {
-      B.add(GEO.capsule, lookId === 'scientist' ? '#f8fafc' : L.c, between([0, 0, 0], [x * 0.15, -0.16, 0], 0.1, 0.1));
-      B.add(GEO.sphereLo, L.s, { p: [x * 0.2, -0.25, 0.01], s: 0.05 });
-    }));
+    pivot.position.set(x * 1.02, torsoY(shY - 0.02), 0);
+    const arm = part((B) => {
+      B.add(GEO.capsule, lookId === 'scientist' ? '#f8fafc' : L.c, between([0, 0, 0], [x * 0.15, -0.16, 0], 0.085, 0.085));
+      B.add(GEO.capsule, L.s, between([x * 0.15, -0.17, 0], [x * 0.2, -0.24, 0.01], 0.055, 0.055));
+      B.add(GEO.sphereLo, L.s, { p: [x * 0.21, -0.265, 0.01], s: [0.04, 0.045, 0.03] });
+    });
+    arm.scale.set(0.85, 1.62, 0.85);
+    pivot.add(arm);
     body.add(pivot);
     arms.push(pivot);
   }
 
   // cabeça
   const head = new THREE.Group();
-  head.position.set(0, 0.84, 0);
+  head.position.set(0, torsoY(0.64) + 0.165, 0);
+  head.scale.setScalar(kid ? 0.8 : 0.66);
   head.add(part((B) => {
-    B.add(GEO.sphere, L.s, { s: [0.21, 0.2, 0.2] });
-    // olhos e brilho
-    for (const x of [0.075, -0.075]) {
-      B.add(GEO.sphere, OUT, { p: [x, -0.01, 0.178], s: [0.034, 0.05, 0.022] }, 'gloss');
-      B.add(GEO.sphereLo, '#ffffff', { p: [x + 0.01, 0.008, 0.197], s: 0.011 }, 'glow');
+    // crânio um pouco mais alto que largo, queixo e maxilar
+    B.add(GEO.sphere, L.s, { s: [0.19, 0.215, 0.2] });
+    B.add(GEO.sphere, L.s, { p: [0, -0.1, 0.05], s: [0.13, 0.12, 0.14] });
+    // olhos: branco, íris e pálpebra; sobrancelhas; nariz; boca
+    for (const x of [0.07, -0.07]) {
+      B.add(GEO.sphere, '#f8f5f0', { p: [x, 0.0, 0.168], s: [0.036, 0.024, 0.02] });
+      B.add(GEO.sphere, '#3b2a1e', { p: [x, 0.0, 0.183], s: [0.016, 0.019, 0.008] }, 'gloss');
+      B.add(GEO.sphereLo, '#ffffff', { p: [x + 0.006, 0.007, 0.19], s: 0.004 }, 'glow');
+      B.add(GEO.sphere, mix(L.s, OUT, 0.12), { p: [x, 0.018, 0.168], s: [0.04, 0.012, 0.024] });
+      B.add(GEO.box, mix(L.h, OUT, 0.2), { p: [x, 0.055, 0.178], r: [0, 0, x > 0 ? -0.15 : 0.15], s: [0.06, 0.012, 0.012] });
     }
-    B.add(GEO.sphereLo, '#fb7185', { p: [0.12, -0.06, 0.15], s: [0.03, 0.018, 0.012] });
-    B.add(GEO.sphereLo, '#fb7185', { p: [-0.12, -0.06, 0.15], s: [0.03, 0.018, 0.012] });
-    B.add(GEO.torus, mix(L.s, '#7f1d1d', 0.55), { p: [0, -0.08, 0.185], r: [0, 0, Math.PI], s: [0.025, 0.018, 0.05] });
+    B.add(GEO.sphere, mix(L.s, '#7f3b2a', 0.08), { p: [0, -0.04, 0.2], s: [0.024, 0.036, 0.026] });
+    B.add(GEO.sphere, mix(L.s, '#9f3a3a', 0.4), { p: [0, -0.115, 0.178], s: [0.04, 0.01, 0.012] });
+    for (const x of [0.19, -0.19]) B.add(GEO.sphere, mix(L.s, OUT, 0.08), { p: [x, -0.01, 0.0], s: [0.025, 0.045, 0.03] });
     // cabelo: calota que cobre topo e nuca
     const cap = new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.52);
     B.add(cap, L.h, { p: [0, 0.02, -0.01], r: [-0.35, 0, 0], s: [0.225, 0.22, 0.225] });

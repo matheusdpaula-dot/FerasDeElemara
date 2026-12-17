@@ -110,7 +110,7 @@ const flapCache = new Map();
 export function flaps(speciesId) {
   if (!flapCache.has(speciesId)) {
     const m = buildCreature(speciesId);
-    flapCache.set(speciesId, m.userData.flap ? (m.userData.bugWings ? 'bug' : 'bird') : null);
+    flapCache.set(speciesId, m.userData.slither ? 'snake' : m.userData.flap ? (m.userData.bugWings ? 'bug' : 'bird') : null);
     m.traverse((o) => o.geometry && o.geometry.dispose());
   }
   return flapCache.get(speciesId);
@@ -126,7 +126,7 @@ export function creatureFlapStrip(speciesId, { back = false, shiny = false, size
   const g = sp ? (sp.legendary ? 1.05 : sp.growth) : 1;
   const url = shoot(model, size, {
     yaw, pitch: back ? 0.22 : 0.14, pad: (1.6 - 0.52 * g) * 1.08, frames: FLAP_FRAMES,
-    pose: (f) => poseCreature(model, { flap: f * Math.PI * 2 }),
+    pose: (f) => poseCreature(model, model.userData.slither ? { slither: f * Math.PI * 2 } : { flap: f * Math.PI * 2 }),
   });
   model.traverse((o) => o.geometry && o.geometry.dispose());
   cache.set(key, url);

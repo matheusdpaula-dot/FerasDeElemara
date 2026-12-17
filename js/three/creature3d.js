@@ -625,7 +625,47 @@ const FEATS = {
  * Põe a fera numa pose: walk = fase do passo (radianos) e quanto anda (0 parada … 1 andando);
  * flap = fase da batida de asas (radianos). Mexe só nas peças móveis (patas, asas, cauda).
  */
-export function poseCreature(model, { walk = 0, amount = 0, flap = null, t = 0 } = {}) {
+/**
+ * Rastejo da serpente: uma onda lateral corre da cabeça para a cauda (deforma os vértices do corpo).
+ * A parte do corpo no chão ondula inteira; o pescoço erguido e a cabeça quase não se mexem, como numa cobra de verdade.
+ */
+function slitherPose(model, phase) {
+  const S = model.userData.slither;
+  if (!S.meshes) {
+    S.meshes = [];
+    const seen = new Map();
+    const box = new THREE.Box3();
+    for (const o of model.children) {
+      if (!o.isMesh) continue;
+      const pos = o.geometry.attributes.position;
+      if (!seen.has(o.geometry)) seen.set(o.geometry, { pos, orig: pos.array.slice() });
+      box.expandByObject(o);
+    }
+    S.meshes = [...seen.values()];
+    S.minX = box.min.x;
+    S.len = Math.max(0.01, box.max.x - box.min.x);
+    S.y0 = box.min.y;
+    S.h = Math.max(0.01, box.max.y - box.min.y);
+  }
+  const amp = S.len * 0.075;
+  const k = (Math.PI * 2) / (S.len * 0.62);
+  for (const { pos, orig } of S.meshes) {
+    const a = pos.array;
+    for (let i = 0; i < a.length; i += 3) {
+      const x = orig[i];
+      const y = orig[i + 1];
+      // peso: 1 no chão, some ao subir pelo pescoço; a ponta da cauda balança um pouco mais
+      const up = (y - S.y0) / S.h;
+      let w = up < 0.3 ? 1 : up > 0.62 ? 0 : 1 - (up - 0.3) / 0.32;
+      w *= 1 + Math.max(0, 0.25 - (x - S.minX) / S.len) * 1.6;
+      a[i + 2] = orig[i + 2] + Math.sin(k * x + phase) * amp * w;
+    }
+    pos.needsUpdate = true;
+  }
+}
+
+export function poseCreature(model, { walk = 0, amount = 0, flap = null, t = 0, slither = null } = {}) {
+  if (slither != null && model.userData.slither) slitherPose(model, slither);
   const A = model.userData.anim || {};
   const sw = (k, off = 0) => Math.sin(walk + off) * k * amount;
   // quadrúpede: passo cruzado (dianteira esquerda com traseira direita)
@@ -703,6 +743,6 @@ export function buildCreature(speciesId, opts = {}) {
   }
   const scale = sp.legendary ? 1.25 : 1;
   group.scale.setScalar(scale);
-  Object.assign(group.userData, { float: !!a.float, species: sp.id, flap: !!(B.groups.wingL || B.groups.featWingL), bugWings: sp.plan === 'bug' });
+  Object.assign(group.userData, { float: !!a.float, species: sp.id, flap: !!(B.groups.wingL || B.groups.featWingL), bugWings: sp.plan === 'bug', slither: sp.plan === 'serpent' ? {} : null });
   return group;
 }

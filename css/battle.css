@@ -1031,3 +1031,9 @@
 
 /* partículas dos golpes (canvas) */
 .bt-cv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.crt-flap.flap-snake, .bt-sprite .crt-flap.flap-snake { animation: crt-flap 1.15s steps(var(--n), jump-none) infinite; }
+
+/* cenário realista (modo 3D) */
+.bt-root.bt-real .bt-bg { background-color: #000; background-repeat: no-repeat; background-position: 0 0; background-size: 100% auto; }
+.bt-root.bt-real .bt-bg .d { display: none; }
+.bt-root.bt-real .bt-plat { background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.34) 0, rgba(0, 0, 0, 0.2) 42%, rgba(0, 0, 0, 0) 70%); box-shadow: none; }

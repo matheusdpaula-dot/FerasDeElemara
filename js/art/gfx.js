@@ -59,7 +59,7 @@ export function creatureArt(speciesId, opts = {}) {
       if (kind) {
         // fera que voa: tira de quadros com as asas batendo
         const strip = P.creatureFlapStrip(speciesId, { back: !!opts.back, shiny: !!opts.shiny, size });
-        return `<span class="crt crt3d crt-flap ${kind === 'bug' ? 'flap-bug' : ''}${opts.back ? ' crt-back' : ''}" style="--n:${P.FLAP_FRAMES};background-image:url('${strip}')"></span>`;
+        return `<span class="crt crt3d crt-flap ${kind === 'bug' ? 'flap-bug' : kind === 'snake' ? 'flap-snake' : ''}${opts.back ? ' crt-back' : ''}" style="--n:${P.FLAP_FRAMES};background-image:url('${strip}')"></span>`;
       }
       const url = P.creaturePortrait(speciesId, { back: !!opts.back, shiny: !!opts.shiny, size });
       return `<img class="crt crt3d${opts.back ? ' crt-back' : ''}" alt="" draggable="false" src="${url}">`;

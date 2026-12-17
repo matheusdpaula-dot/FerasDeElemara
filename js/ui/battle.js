@@ -7,7 +7,8 @@ import { MOVES } from '../data/moves.js';
 import { ITEMS } from '../data/items.js';
 import { ELEMENTS, effectiveness } from '../data/elements.js';
 import { maxHp, monName, xpForLevel, learnMove, canEvolve, evolve, STATUS_SHORT, STATUS_NAMES, MAX_LEVEL } from '../battle/mon.js';
-import { creatureArt as creatureSVG, humanArt } from '../art/gfx.js';
+import { creatureArt as creatureSVG, humanArt, gfxMode } from '../art/gfx.js';
+import { battleBackdrop } from '../art/battlebg.js';
 import { playerLook } from '../data/outfits.js';
 import { characterSheet, frameRect, LOOKS } from '../art/sprites.js';
 import { Input } from '../engine/input.js';
@@ -285,6 +286,11 @@ class BattleScreen {
     host.appendChild(root);
     this.root = root;
     const q = (s) => root.querySelector(s);
+    if (gfxMode() === '3d') {
+      // cenário realista pintado (céu, paisagem e chão em perspectiva)
+      root.classList.add('bt-real');
+      q('.bt-bg').style.backgroundImage = `url('${battleBackdrop(this.bg)}')`;
+    }
     this.field = q('.bt-field');
     this.fx = q('.bt-fx');
     this.pfx = new BattleFX(this.fx);

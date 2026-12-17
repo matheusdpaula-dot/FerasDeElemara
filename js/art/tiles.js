@@ -586,6 +586,11 @@ const PAINTERS = {
 };
 
 let atlas = null;
+const ENTRIES = [];
+/** Lista das células da folha (nome, variante, quadro, posição) — o 3D usa para pintar a versão em alta resolução. */
+export function atlasEntries() {
+  return ENTRIES;
+}
 const index = {}; // `${tile}:${variant}:${frame}` → [sx, sy]
 
 /** Monta a folha de ladrilhos (uma vez). */
@@ -612,6 +617,7 @@ export function buildAtlas(doc = document) {
     fn(ctx, rng(1000 + v * 7919 + name.length * 31), f);
     ctx.restore();
     index[`${name}:${v}:${f}`] = [sx, sy];
+    ENTRIES.push({ name, v, f, sx, sy });
   });
   return atlas;
 }

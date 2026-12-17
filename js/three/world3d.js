@@ -8,15 +8,71 @@ import { buildHuman, poseHuman } from './human3d.js';
 import { buildCreature, poseCreature } from './creature3d.js';
 import { SQ_BY_ID } from '../data/sidequests.js';
 import { RODS } from '../data/rods.js';
+import { buildHDAtlas } from './hdtiles.js';
 
 const DXY = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
-const ROD_HAND = [0.13, 0.47, 0.2];
-const ROD_TIP = [0.1, 1.6, 0.85];
+const ROD_HAND = [0.15, 0.66, 0.24];
+const ROD_TIP = [0.1, 1.85, 0.95];
 
 const OUT = '#1d1b2e';
 const TRUNK = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true);
 const ICO0 = new THREE.IcosahedronGeometry(1, 0);
 const DIR_YAW = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
+const TRUNK_TAPER = new THREE.CylinderGeometry(0.62, 1, 1, 7, 3, true);
+const PINE_CONE = new THREE.ConeGeometry(1, 1, 9, 2, true);
+const ROCK_GEO = new THREE.IcosahedronGeometry(1, 1);
+
+/** Ruído 3D barato (determinístico pela posição: vértices iguais andam igual, sem rachar a malha). */
+function n3(x, y, z) {
+  return Math.sin(x * 5.3 + Math.sin(z * 3.1)) * Math.sin(y * 4.7 + Math.sin(x * 2.3)) * Math.sin(z * 6.1 + Math.sin(y * 2.9));
+}
+/**
+ * Deixa a natureza menos “geométrica”: copa e pedra com volumes irregulares e sombra por baixo/por dentro
+ * (oclusão nas cores dos vértices), lâminas de grama escuras na base e claras na ponta.
+ */
+function shapeNature(geo, kind) {
+  const pos = geo.attributes.position;
+  const col = geo.attributes.color;
+  if (!pos || !col) return;
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  const h = Math.max(0.01, bb.max.y - bb.min.y);
+  const cx = (bb.min.x + bb.max.x) / 2;
+  const cz = (bb.min.z + bb.max.z) / 2;
+  const nor = geo.attributes.normal;
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i);
+    const r = col.getX(i);
+    const g = col.getY(i);
+    const b = col.getZ(i);
+    const brown = r > g * 1.05; // tronco/galho
+    let k = 1;
+    if (kind === 'grass') k = 0.45 + 0.75 * Math.min(1, (y - bb.min.y) / h);
+    else if (kind === 'boulder' || kind === 'caverock' || kind === 'lavarock') {
+      const d = n3(x * 2.2, y * 2.2, z * 2.2) * 0.05 + n3(x * 6, y * 6, z * 6) * 0.018;
+      x += nor.getX(i) * d;
+      y += nor.getY(i) * d;
+      z += nor.getZ(i) * d;
+      k = (0.62 + 0.45 * ((y - bb.min.y) / h)) * (0.92 + n3(x * 9, y * 9, z * 9) * 0.1);
+    } else if (!brown) {
+      // copa: incha e afunda em tufos; mais escura embaixo e no miolo
+      const d = n3(x * 3.4, y * 3.4, z * 3.4) * 0.06 + n3(x * 8.5, y * 8.5, z * 8.5) * 0.025;
+      x += nor.getX(i) * d;
+      y += nor.getY(i) * d;
+      z += nor.getZ(i) * d;
+      const up = (y - bb.min.y) / h;
+      const out = Math.min(1, Math.hypot(x - cx, z - cz) / 0.45);
+      k = (0.5 + 0.55 * up) * (0.78 + 0.3 * out) * (1 + d * 2.2);
+    } else k = 0.7 + 0.4 * ((y - bb.min.y) / h);
+    pos.setXYZ(i, x, y, z);
+    col.setXYZ(i, r * k, g * k, b * k);
+  }
+  pos.needsUpdate = true;
+  col.needsUpdate = true;
+  geo.computeBoundingSphere();
+}
 
 // altura das caixas (ladrilhos que viram blocos)
 const BOX_H = { cliff: 0.95, cavewall: 1.45, iwall: 1.55, wall: 1.3, window: 1.3, counter: 0.55, shelf: 1.15, table: 0.45, bed: 0.3, machine: 0.95, altar: 0.5, ledge: 0.22 };
@@ -54,11 +110,13 @@ export class World3D {
     this.r = r;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 120);
-    this.tex = new THREE.CanvasTexture(atlas);
-    this.tex.magFilter = THREE.NearestFilter;
-    this.tex.minFilter = THREE.NearestMipmapLinearFilter;
+    // texturas realistas em alta resolução (mesma grade da folha de pixel art)
+    this.hd = buildHDAtlas(atlas);
+    this.tex = new THREE.CanvasTexture(this.hd.canvas);
+    this.tex.magFilter = THREE.LinearFilter;
+    this.tex.minFilter = THREE.LinearMipmapLinearFilter;
     this.tex.colorSpace = THREE.SRGBColorSpace;
-    this.tex.anisotropy = 4;
+    this.tex.anisotropy = Math.min(8, r.capabilities.getMaxAnisotropy());
     // Lambert: mesma cara fosca, bem mais barato que o material físico
     this.tileMat = new THREE.MeshLambertMaterial({ map: this.tex, vertexColors: true });
     this.lamberts = new Map();
@@ -219,28 +277,31 @@ export class World3D {
     const uv = [];
     const col = [];
     this.anim = [];
-    const AW = this.atlas.width;
-    const AH = this.atlas.height;
-    const uvOf = (src, i0) => {
-      const e = 0.02;
-      const u0 = (src[0] + e) / AW;
-      const u1 = (src[0] + TS - e) / AW;
-      const v0 = 1 - (src[1] + e) / AH;
-      const v1 = 1 - (src[1] + TS - e) / AH;
-      return [u0, v0, u1, v0, u1, v1, u0, v1];
+    const uvOf = (src) => this.hd.uv(src);
+    // manchas grandes de luz e cor espalhadas pelo chão (quebram a repetição dos ladrilhos)
+    const patch = (x, z) => {
+      const n = Math.sin(x * 0.31 + Math.sin(z * 0.17) * 2.1) * Math.sin(z * 0.27 + Math.sin(x * 0.13) * 1.7);
+      const n2 = Math.sin(x * 0.83 + z * 0.61) * Math.sin(z * 0.97 - x * 0.41);
+      return 0.93 + n * 0.07 + n2 * 0.025;
     };
     // quad: 4 cantos (a,b,c,d em sentido anti-horário visto de fora), normal, uv do ladrilho, brilho
-    const quad = (a, b, c, d, n, src, shade = 1, animSrc = null) => {
+    // flat: chão e telhado (a textura fica “deitada” com o norte para cima, sem girar 90°)
+    const PICK = [0, 1, 2, 0, 2, 3];
+    const PICK_FLAT = [0, 3, 2, 0, 2, 1];
+    const quad = (a, b, c, d, n, src, shade = 1, animSrc = null, flat = false) => {
       const start = uv.length;
       for (const p of [a, b, c, a, c, d]) pos.push(...p);
       for (let i = 0; i < 6; i++) nor.push(...n);
       const q = uvOf(src);
-      const pick = [0, 1, 2, 0, 2, 3];
+      const pick = flat ? PICK_FLAT : PICK;
       for (const k of pick) uv.push(q[k * 2], q[k * 2 + 1]);
-      for (let i = 0; i < 6; i++) col.push(shade, shade, shade);
-      if (animSrc) this.anim.push({ start, srcs: animSrc });
+      for (const p of [a, b, c, a, c, d]) {
+        const k = shade * patch(p[0], p[2]);
+        col.push(k, k * 1.005, k * 0.99);
+      }
+      if (animSrc) this.anim.push({ start, srcs: animSrc, pick });
     };
-    const top = (x, y, h, src, shade = 1, anim = null) => quad([x, h, y], [x, h, y + 1], [x + 1, h, y + 1], [x + 1, h, y], [0, 1, 0], src, shade, anim);
+    const top = (x, y, h, src, shade = 1, anim = null) => quad([x, h, y], [x, h, y + 1], [x + 1, h, y + 1], [x + 1, h, y], [0, 1, 0], src, shade, anim, true);
     // faces laterais de um bloco de altura h0→h1 onde o vizinho é mais baixo
     const sides = (x, y, h0, h1, srcFront, srcSide, heightAt) => {
       const S = srcSide || srcFront;
@@ -304,8 +365,26 @@ export class World3D {
           sides(x, y, 0, h, src, ['cliff', 'cavewall'].includes(d.tile) ? topSrc : src, H);
           continue;
         }
-        // chão
-        top(x, y, 0, src, 1, anim);
+        // chão (terra, areia e neve ganham a grama invadindo pelas bordas)
+        let gsrc = src;
+        if (!anim && (d.tile === 'path' || d.tile === 'sand' || d.tile === 'snow')) {
+          const cls = (xx, yy) => {
+            const t = LEGEND[this.charAt(m, xx, yy)]?.tile;
+            if (t === 'grass' || t === 'flowers' || t === 'tall' || t === 'tree' || t === 'bush' || t === 'ledge') return 'grass';
+            if (t === 'snow' || t === 'snowtall' || t === 'pine') return d.tile === 'path' ? 'snow' : null;
+            if (t === 'ash' || t === 'ashtall') return d.tile === 'path' ? 'ash' : null;
+            return null;
+          };
+          const nb = [cls(x, y - 1), cls(x + 1, y), cls(x, y + 1), cls(x - 1, y)];
+          const cnt = {};
+          for (const c of nb) if (c) cnt[c] = (cnt[c] || 0) + 1;
+          const over = Object.keys(cnt).sort((p1, p2) => cnt[p2] - cnt[p1])[0];
+          if (over) {
+            const mask = nb.reduce((acc, c, i) => acc | (c === over ? 1 << i : 0), 0);
+            gsrc = this.hd.blend(d.tile, over, mask) || src;
+          }
+        }
+        top(x, y, 0, gsrc, 1, anim);
         if (d.enc && TALL[d.tile]) addInst('grass', x, y, { seed, color: TALL[d.tile] });
         // borda do chão junto à água
         sides(x, y, -0.14, 0, src, src, H);
@@ -403,7 +482,7 @@ export class World3D {
       const h1 = hAt(z1);
       const up = h1 > h0;
       const n = new THREE.Vector3(0, z1 - z0, -(h1 - h0)).normalize().toArray();
-      quad([xl, h0, z0], [xl, h1, z1], [xr, h1, z1], [xr, h0, z0], n, src, up ? 0.82 : 1.05);
+      quad([xl, h0, z0], [xl, h1, z1], [xr, h1, z1], [xr, h0, z0], n, src, up ? 0.82 : 1.05, null, true);
     }
     // oitão (triângulo de parede) nas pontas do prédio
     for (const [side, xx, nx] of [[-1, x, -1], [1, x + 1, 1]]) {
@@ -528,19 +607,24 @@ export class World3D {
     if (this.kindCache[key]) return this.kindCache[key];
     const B = new Builder();
     if (kind === 'tree') {
-      // tronco sem tampas e copas com poucas faces: aparecem centenas de árvores ao mesmo tempo
-      B.add(TRUNK, '#7a4b2a', { p: [0, 0.32, 0], s: [0.09, 0.64, 0.09] });
-      const g1 = snowy ? '#3f7a52' : '#3c9440';
-      const g2 = snowy ? '#5a9470' : '#58b24e';
-      B.add(GEO.ico, g1, { p: [0, 0.82, 0], s: [0.46, 0.4, 0.46] });
-      B.add(GEO.ico, g2, { p: [0.16, 1.08, 0.08], s: [0.32, 0.3, 0.32] });
-      B.add(ICO0, g1, { p: [-0.16, 1.0, -0.1], r: [0.4, 0.7, 0], s: [0.3, 0.28, 0.3] });
-      B.add(ICO0, g2, { p: [0, 1.28, 0], r: [0.2, 1.1, 0.3], s: [0.22, 0.22, 0.22] });
-      if (snowy) B.add(GEO.ico, '#f4f8ff', { p: [0, 1.36, 0], s: [0.18, 0.1, 0.18] });
+      // tronco que afina com galhos e copa feita de vários tufos de folhas (a forma fica irregular, como de verdade)
+      B.add(TRUNK_TAPER, '#5e3b22', { p: [0, 0.34, 0], s: [0.1, 0.68, 0.1] });
+      B.add(TRUNK_TAPER, '#5e3b22', { p: [0.12, 0.72, 0.02], r: [0, 0, -0.7], s: [0.04, 0.34, 0.04] });
+      B.add(TRUNK_TAPER, '#5e3b22', { p: [-0.1, 0.78, -0.05], r: [0.3, 0, 0.75], s: [0.035, 0.3, 0.035] });
+      const g1 = snowy ? '#2f5f40' : '#2e6b2a';
+      const g2 = snowy ? '#4a7f5c' : '#3f8a34';
+      const g3 = snowy ? '#5f9470' : '#5aa245';
+      B.add(GEO.ico, g1, { p: [0, 0.86, 0], s: [0.44, 0.36, 0.44] });
+      B.add(GEO.ico, g2, { p: [0.2, 1.02, 0.1], s: [0.3, 0.27, 0.3] });
+      B.add(GEO.ico, g2, { p: [-0.2, 1.0, -0.08], s: [0.29, 0.26, 0.29] });
+      B.add(GEO.ico, g1, { p: [0.05, 0.98, -0.24], s: [0.27, 0.24, 0.27] });
+      B.add(GEO.ico, g3, { p: [-0.04, 1.22, 0.06], s: [0.3, 0.25, 0.3] });
+      B.add(GEO.ico, g3, { p: [0.12, 1.38, -0.04], s: [0.18, 0.16, 0.18] });
+      if (snowy) B.add(GEO.ico, '#f4f8ff', { p: [0, 1.4, 0], s: [0.2, 0.08, 0.2] });
     } else if (kind === 'pine') {
-      B.add(TRUNK, '#6b4423', { p: [0, 0.18, 0], s: [0.08, 0.36, 0.08] });
-      for (const [y, r, h] of [[0.55, 0.42, 0.5], [0.88, 0.33, 0.45], [1.18, 0.23, 0.42]]) {
-        B.add(GEO.cone, '#2f6e3c', { p: [0, y, 0], s: [r, h, r] });
+      B.add(TRUNK_TAPER, '#4e3220', { p: [0, 0.3, 0], s: [0.075, 0.6, 0.075] });
+      for (const [y, r, h] of [[0.45, 0.46, 0.4], [0.68, 0.4, 0.38], [0.9, 0.32, 0.36], [1.1, 0.24, 0.34], [1.3, 0.15, 0.3]]) {
+        B.add(PINE_CONE, '#1f4f2c', { p: [0, y, 0], s: [r, h, r] });
         if (snowy) B.add(GEO.cone, '#f4f8ff', { p: [0, y + h * 0.22, 0], s: [r * 0.55, h * 0.45, r * 0.55] });
       }
     } else if (kind === 'cactus') {
@@ -549,35 +633,59 @@ export class World3D {
       B.add(GEO.capsule, '#3f9a52', { p: [-0.19, 0.6, 0], r: [0, 0, 0.2], s: [0.15, 0.1, 0.15] });
       B.add(GEO.sphereLo, '#f472b6', { p: [0, 0.94, 0], s: 0.07 });
     } else if (kind === 'bush') {
-      B.add(GEO.ico, '#3f8f3a', { p: [0, 0.28, 0], s: [0.42, 0.3, 0.42] });
-      B.add(GEO.ico, '#55a84a', { p: [0.15, 0.4, 0.1], s: [0.25, 0.2, 0.25] });
+      B.add(GEO.ico, '#2f6b2a', { p: [0, 0.26, 0], s: [0.4, 0.28, 0.4] });
+      B.add(GEO.ico, '#3f8a34', { p: [0.17, 0.36, 0.1], s: [0.24, 0.2, 0.24] });
+      B.add(GEO.ico, '#3a7f30', { p: [-0.16, 0.34, -0.08], s: [0.24, 0.19, 0.24] });
       B.add(GEO.sphereLo, '#ef4444', { p: [0.2, 0.45, 0.25], s: 0.04 });
       B.add(GEO.sphereLo, '#ef4444', { p: [-0.25, 0.35, 0.18], s: 0.04 });
     } else if (kind === 'boulder' || kind === 'caverock' || kind === 'lavarock') {
       const c = kind === 'boulder' ? '#9a948c' : kind === 'caverock' ? '#7a6852' : '#4a3f3b';
-      B.add(GEO.dodeca, c, { p: [0, 0.28, 0], r: [0.3, 0.5, 0.2], s: [0.42, 0.34, 0.4] });
-      B.add(GEO.dodeca, mix(c, '#ffffff', 0.12), { p: [0.15, 0.5, 0.05], r: [0.8, 0.1, 0.4], s: [0.2, 0.16, 0.2] });
+      B.add(ROCK_GEO, c, { p: [0, 0.24, 0], r: [0.3, 0.5, 0.2], s: [0.44, 0.32, 0.4] });
+      B.add(ROCK_GEO, mix(c, '#ffffff', 0.08), { p: [0.2, 0.36, 0.08], r: [0.8, 0.1, 0.4], s: [0.22, 0.17, 0.2] });
+      B.add(ROCK_GEO, mix(c, '#000000', 0.1), { p: [-0.26, 0.1, 0.18], r: [0.2, 1.3, 0.1], s: [0.14, 0.1, 0.13] });
       if (kind === 'lavarock') B.add(GEO.box, '#ff6a1a', { p: [0.1, 0.32, 0.36], r: [0, 0.3, 0.6], s: [0.02, 0.25, 0.02] }, 'glow');
     } else if (kind === 'grass') {
       // tufo: lâminas finas em leque (cor dada por instância)
-      const blade = new THREE.ConeGeometry(0.035, 0.42, 3);
+      const blade = new THREE.ConeGeometry(0.028, 0.42, 3);
       blade.translate(0, 0.21, 0);
-      for (let i = 0; i < 9; i++) {
-        const a = (i / 9) * Math.PI * 2;
-        const r = 0.12 + (i % 3) * 0.1;
-        B.add(blade, '#ffffff', { p: [Math.cos(a) * r, 0, Math.sin(a) * r], r: [Math.sin(a) * 0.25, a, Math.cos(a) * 0.25], s: [1, 0.75 + (i % 4) * 0.15, 1] });
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2 + (i % 2) * 0.3;
+        const r = 0.06 + ((i * 7) % 5) * 0.06;
+        B.add(blade, '#ffffff', { p: [Math.cos(a) * r, 0, Math.sin(a) * r], r: [Math.sin(a) * 0.35, a, Math.cos(a) * 0.35], s: [1, 0.6 + ((i * 3) % 5) * 0.12, 1] });
       }
     }
     const group = B.build();
     const parts = [];
     group.children.forEach((mesh) => {
       let material = this.lambert(mesh.material);
+      shapeNature(mesh.geometry, kind);
       if (kind === 'grass') material = this.grassMaterial();
+      else if (kind === 'tree' || kind === 'pine' || kind === 'bush') material = this.foliageMaterial();
       mesh.geometry.userData.shared = true;
       parts.push({ geo: mesh.geometry, mat: material, cast: kind !== 'grass' });
     });
     this.kindCache[key] = parts;
     return parts;
+  }
+
+  /** Folhagem: pontinhos de luz e sombra das folhas pela posição no mundo (barato, sem textura). */
+  foliageMaterial() {
+    if (this._folMat) return this._folMat;
+    const mtl = new THREE.MeshLambertMaterial({ vertexColors: true });
+    mtl.onBeforeCompile = (sh) => {
+      sh.vertexShader = 'varying vec3 vLeaf;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLeaf = (instanceMatrix * vec4(position, 1.0)).xyz;');
+      sh.fragmentShader = 'varying vec3 vLeaf;\n' + sh.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        vec3 lc = floor(vLeaf * 26.0);
+        float lf = fract(sin(dot(lc, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        float lf2 = fract(sin(dot(floor(vLeaf * 9.0), vec3(39.3, 11.7, 83.1))) * 24634.63);
+        diffuseColor.rgb *= 0.78 + lf * 0.28 + lf2 * 0.12;`,
+      );
+    };
+    mtl.userData.shared = true;
+    this._folMat = mtl;
+    return mtl;
   }
 
   grassMaterial() {
@@ -692,7 +800,7 @@ export class World3D {
       obj = new THREE.Group();
     } else {
       obj = lowDetail(() => buildHuman(look));
-      obj.scale.multiplyScalar(1.22);
+      obj.scale.multiplyScalar(1.08);
     }
     obj.traverse((o) => {
       if (o.isMesh) o.castShadow = true;
@@ -711,7 +819,7 @@ export class World3D {
       const dot = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 8), markMat());
       dot.position.y = -0.2;
       mark.add(dot);
-      mark.position.y = 1.42;
+      mark.position.y = 1.62;
       model.add(mark);
     }
     this.scene.add(obj);
@@ -849,8 +957,7 @@ export class World3D {
       const uvA = this.groundGeo.attributes.uv;
       for (const a of this.anim) {
         const q = this.uvOf(a.srcs[frame]);
-        const pick = [0, 1, 2, 0, 2, 3];
-        pick.forEach((k, i) => uvA.setXY(a.start / 2 + i, q[k * 2], q[k * 2 + 1]));
+        a.pick.forEach((k, i) => uvA.setXY(a.start / 2 + i, q[k * 2], q[k * 2 + 1]));
       }
       uvA.needsUpdate = true;
     }
@@ -887,15 +994,16 @@ export class World3D {
         const c = o.userData.creature;
         const ph = time + e.x * 0.31 + e.y * 0.53;
         const walking = !!(e.moving || e.hop);
-        poseCreature(c, { walk: time * 11, amount: walking ? 1 : 0, flap: c.userData.flap || c.userData.bugWings ? time * (c.userData.bugWings ? 30 : 10) : null, t: ph });
+        const snake = !!c.userData.slither;
+        poseCreature(c, { walk: time * 11, amount: walking ? 1 : 0, flap: c.userData.flap || c.userData.bugWings ? time * (c.userData.bugWings ? 30 : 10) : null, t: ph, slither: snake ? (rec.slPh = (rec.slPh || 0) + dt * (walking ? 9 : 1.6)) : null });
         if (o.userData.float) o.position.y = 0.15 + Math.sin(time * 2.4) * 0.06;
-        else o.position.y = walking ? Math.abs(Math.sin(time * 11)) * 0.06 : 0;
+        else o.position.y = walking && !snake ? Math.abs(Math.sin(time * 11)) * 0.06 : 0;
         if (walking || o.userData.float || c.userData.flap) shadow = true;
       }
       if (rec.mark) {
         const q = rec.q;
         rec.mark.visible = !fl[`${q.id}_on`] && !fl[`${q.id}_ok`] && (!q.req || fl[q.req]) && w.g.lock === 0;
-        rec.mark.position.y = 1.42 + Math.sin(time * 4) * 0.04;
+        rec.mark.position.y = 1.62 + Math.sin(time * 4) * 0.04;
         rec.mark.rotation.y = -o.rotation.y;
       }
     }
