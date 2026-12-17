@@ -1,5 +1,5 @@
 // Funciona sem internet depois da primeira visita: busca a versão nova na rede e, sem rede, usa a cópia guardada.
-const CACHE = 'elemara-v18';
+const CACHE = 'elemara-v19';
 const CORE = ['./', './index.html', './css/style.css', './css/menus.css', './css/battle.css', './js/main.js', './manifest.webmanifest', './icons/elemarion-192.png'];
 
 self.addEventListener('install', (e) => {

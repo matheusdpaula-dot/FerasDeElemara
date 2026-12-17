@@ -8,6 +8,11 @@ const OUT = '#1d1b2e';
 const CAPE = new Set(['brisa', 'marina', 'helio', 'duna', 'morvan', 'ignea', 'grao', 'celeste', 'ferro', 'umbra', 'nyx']);
 const ROBE = new Set(['elder', 'mystic', 'morvan', 'umbra', 'nyx', 'scientist']);
 
+const TORSO_GEO = new THREE.LatheGeometry(
+  [[0, 0.5], [0.122, 0.5], [0.13, 0.56], [0.118, 0.66], [0.13, 0.76], [0.146, 0.85], [0.152, 0.91], [0.146, 0.955], [0.122, 0.99], [0.08, 1.008], [0, 1.014]].map(([r, y]) => new THREE.Vector2(r, y)),
+  22,
+);
+
 function part(fn) {
   const B = new Builder();
   fn(B);
@@ -49,9 +54,7 @@ export function buildHuman(lookId) {
 
   // tronco
   const torso = part((B) => {
-    B.add(GEO.capsule, L.c, { p: [0, 0.47, 0], s: [0.3, 0.16, 0.22] });
     if (robe) B.add(new THREE.CylinderGeometry(0.15, 0.24, 0.32, 20, 1, true), lookId === 'scientist' ? '#f8fafc' : L.c, { p: [0, 0.28, 0] });
-    if (lookId === 'scientist') B.add(GEO.capsule, '#f8fafc', { p: [0, 0.47, 0], s: [0.32, 0.165, 0.235] });
     // cinto
     if (!robe) B.add(GEO.cyl, mix(L.p, OUT, 0.35), { p: [0, 0.345, 0], s: [0.135, 0.035, 0.115] });
     // mochila do trilheiro
@@ -73,19 +76,21 @@ export function buildHuman(lookId) {
   torso.position.y = torsoY(0) ;
   body.add(torso);
   // pescoço e ombros: uma linha reta de ombro a ombro, onde os braços se encaixam
-  const SHX = 0.148;
-  const SHY = torsoY(0.555);
+  // tronco de verdade: quadril, cintura, peito e ombros arredondados que descem até o pescoço (perfil girado,
+  // achatado na frente e atrás); os braços saem das laterais, logo abaixo da curva do ombro
+  const SHX = 0.162;
+  const SHY = 0.935;
   const shirt = lookId === 'scientist' ? '#f8fafc' : L.c;
   body.add(part((B) => {
-    B.add(GEO.cyl, L.s, { p: [0, torsoY(0.64), 0], s: [0.055, 0.09, 0.055] });
-    B.add(GEO.capsule, shirt, between([-SHX, SHY, -0.005], [SHX, SHY, -0.005], 0.112, 0.1));
+    B.add(GEO.cyl, L.s, { p: [0, 1.03, 0], s: [0.05, 0.09, 0.05] });
+    B.add(TORSO_GEO, shirt, { s: [1.2, 1, 0.74] });
   }));
 
   // braços (pivô no ombro)
   const arms = [];
   for (const x of [0.175, -0.175]) {
     const pivot = new THREE.Group();
-    pivot.position.set(Math.sign(x) * SHX, SHY - 0.01, 0);
+    pivot.position.set(Math.sign(x) * SHX, SHY, 0);
     const arm = part((B) => {
       B.add(GEO.capsule, shirt, between([0, -0.045, 0], [x * 0.12, -0.16, 0], 0.1, 0.095));
       B.add(GEO.capsule, L.s, between([x * 0.15, -0.17, 0], [x * 0.2, -0.24, 0.01], 0.055, 0.055));
