@@ -8,6 +8,7 @@ import { REGION1 } from './maps/region1.js';
 import { REGION2 } from './maps/region2.js';
 import { REGION3 } from './maps/region3.js';
 import { SIDEQUESTS } from '../data/sidequests.js';
+import { NEW_LEGENDS, CREATOR, CREATOR_FLAG } from '../data/legends.js';
 
 export const MAPS = {};
 const NPC_MARKS = '0123456789djnqryz';
@@ -95,6 +96,11 @@ function build(def) {
     if (q.map === def.id) npcs.push({ id: q.id, name: q.npc.name, look: q.npc.look, dir: q.npc.dir || 'down', talk: q.id, x: q.npc.x, y: q.npc.y, mark: '+' });
     if (q.kind === 'fetch' && (q.atMap || q.map) === def.id) items.push({ item: q.item, n: 1, id: q.item, x: q.at[0], y: q.at[1] });
   }
+  // lendas esquecidas e a lenda criadora (aparecem quando despertam; somem depois de vencidas ou capturadas)
+  for (const l of NEW_LEGENDS) {
+    if (l.map === def.id) npcs.push({ id: l.id, name: l.name, look: `mon:${l.id}`, dir: l.dir, talk: `lenda_${l.id}`, if: [l.req, `!${l.id}`], x: l.x, y: l.y, mark: '+' });
+  }
+  if (CREATOR.map === def.id) npcs.push({ id: CREATOR.id, name: CREATOR.name, look: `mon:${CREATOR.id}`, dir: CREATOR.dir, talk: `lenda_${CREATOR.id}`, if: [CREATOR_FLAG, `!${CREATOR.id}`], x: CREATOR.x, y: CREATOR.y, mark: '+' });
   return {
     ...def,
     w,

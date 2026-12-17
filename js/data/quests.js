@@ -88,6 +88,16 @@ export const QUESTS = {
     desc: 'Terravox, Voltempest, Solarion e Abismara despertaram em algum canto de Elemara. Encontre as quatro!',
     done: 'Você encontrou as quatro lendas. Elemara nunca mais será a mesma!',
   },
+  q_lendas2: {
+    title: 'Lendas esquecidas',
+    desc: 'Seis feras lendárias que ninguém via há séculos estão despertando: Glaciara, Sylvaria, Ignivorax, Tsunareth, Umbralis e Aurorael. Algumas acordam com os selos dos templos, outras só depois da Torre.',
+    done: 'Você encontrou as seis lendas esquecidas. Os livros de história vão ter que ser reescritos!',
+  },
+  q_criador: {
+    title: 'A lenda criadora',
+    desc: 'Dizem que quem encontrar as dez lendas de Elemara vai conhecer Elemarion, a fera que criou o mundo. Ela espera onde tudo começou.',
+    done: 'Você conheceu Elemarion, a lenda criadora. Não existe domador mais lendário em toda Elemara!',
+  },
 };
 
 // missões dos lugares (js/data/sidequests.js)

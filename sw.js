@@ -1,5 +1,5 @@
 // Funciona sem internet depois da primeira visita: busca a versão nova na rede e, sem rede, usa a cópia guardada.
-const CACHE = 'elemara-v3';
+const CACHE = 'elemara-v4';
 const CORE = ['./', './index.html', './css/style.css', './css/menus.css', './css/battle.css', './js/main.js', './manifest.webmanifest', './icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {

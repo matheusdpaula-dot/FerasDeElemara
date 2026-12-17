@@ -8,6 +8,7 @@ import { SPECIES } from './species.js';
 import { ELEMENTS, ELEMENT_IDS, effectiveness } from './elements.js';
 import { SIDEQUESTS } from './sidequests.js';
 import { ITEMS } from './items.js';
+import { ALL_NEW, NEW_LEGENDS, CREATOR, legendAwake } from './legends.js';
 
 const has = (st, item) => (st.bag && st.bag[item] > 0) || false;
 const f = (st, id) => !!(st.flags && st.flags[id]);
@@ -77,6 +78,7 @@ const S = {
   solarion: { text: 'Solarion brilha no alto das Ruínas de Âmbar.', where: 'Ruínas de Âmbar', done: (st) => f(st, 'solarion'), target: { map: 'ruinas', npc: 'solarion' } },
   abismara: { text: 'Abismara se esconde no sul do Pântano Névoa.', where: 'Pântano Névoa', done: (st) => f(st, 'abismara'), target: { map: 'pantano', npc: 'abismara' } },
 };
+for (const l of ALL_NEW) S[l.id] = { text: l.hint, where: l.where, done: (st) => f(st, l.id), target: { map: l.map, npc: l.id } };
 
 // ------------------------------------------------------------------ passos das missões dos lugares
 /** “no canto nordeste”, “no lado sul”, “no meio”… de um ponto do mapa. */
@@ -168,6 +170,8 @@ export function questSteps(id, st) {
     case 'q_selos': return pick('selo_vento', 'selo_mare', 'selo_geada', 'selo_duna', 'selo_nevoa', 'selo_brasa');
     case 'q_torre': return pick('lanterna', 'torre1', 'torre2', 'torre3', 'torre4', 'topo');
     case 'q_lendas': return pick('terravox', 'voltempest', 'solarion', 'abismara');
+    case 'q_lendas2': return pick(...NEW_LEGENDS.map((l) => l.id));
+    case 'q_criador': return pick(CREATOR.id);
     case 'q_cartas': return pick('cartas_falar', 'carta1', 'carta2', 'carta3', 'cartas_dar');
     case 'q_pesca': return pick('pesca_pegar', 'pesca_dar');
     case 'q_tico': return pick('tico_fogo', 'tico_dar');
@@ -199,6 +203,8 @@ export function mainObjective(st) {
   for (const k of MAIN) if (!S[k].done(st)) return { key: k, quest: 'principal', ...S[k] };
   // depois da Torre: lendas que faltam
   for (const k of ['terravox', 'voltempest', 'solarion', 'abismara']) if (!S[k].done(st)) return { key: k, quest: 'q_lendas', ...S[k] };
+  // lendas esquecidas que já despertaram e, por fim, a lenda criadora
+  for (const l of ALL_NEW) if (legendAwake(st, l)) return { key: l.id, quest: l.id === CREATOR.id ? 'q_criador' : 'q_lendas2', ...S[l.id] };
   return null;
 }
 

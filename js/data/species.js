@@ -102,6 +102,21 @@ const LINES = [
     d: ['O coração da terra; montanhas brotam onde ele pisa.'] },
   { n: ['Voltempest'], t: ['eletrico', 'vento'], plan: 'bird', pal: ['#facc15', '#1e3a8a', '#e0f2fe'], f: ['crest', 'bolts'], role: 'leg',
     d: ['Ave lendária que nasce dos relâmpagos das grandes tempestades.'] },
+  // lendas esquecidas (despertam com os selos e depois da Torre) e a lenda criadora
+  { n: ['Glaciara'], t: ['gelo', 'luz'], plan: 'bird', pal: ['#bae6fd', '#0369a1', '#f0f9ff'], f: ['crest', 'frost', 'stars'], role: 'leg',
+    d: ['Ave de cristal de gelo; onde ela pousa, a neve brilha como estrelas.'] },
+  { n: ['Sylvaria'], t: ['planta', 'luz'], plan: 'quad', pal: ['#86efac', '#166534', '#fde68a'], f: ['horns', 'leaf', 'petals', 'stars'], role: 'leg',
+    d: ['Guardiã dos bosques antigos. Flores nascem nas pegadas que ela deixa.'] },
+  { n: ['Ignivorax'], t: ['fogo', 'rocha'], plan: 'quad', pal: ['#ef4444', '#450a0a', '#fb923c'], f: ['horns', 'spikes', 'flame', 'teeth', 'claws'], role: 'leg',
+    d: ['Dragão de magma que dorme sob os vulcões. Seu bocejo acende a lava.'] },
+  { n: ['Tsunareth'], t: ['agua', 'eletrico'], plan: 'fish', pal: ['#22d3ee', '#164e63', '#fde047'], f: ['fins', 'crest', 'bolts'], role: 'leg',
+    d: ['Rainha das ondas gigantes; cada salto dela solta um trovão no mar.'] },
+  { n: ['Umbralis'], t: ['sombra', 'metal'], plan: 'wisp', pal: ['#334155', '#0f172a', '#a78bfa'], f: ['mask', 'blade', 'smoke'], role: 'leg',
+    d: ['Cavaleiro de sombra que vigia os túneis esquecidos. Ninguém viu seu rosto.'] },
+  { n: ['Aurorael'], t: ['luz', 'vento'], plan: 'wisp', pal: ['#fef3c7', '#d97706', '#f0abfc'], f: ['wings', 'halo', 'stars'], role: 'leg',
+    d: ['Espírito do primeiro amanhecer. Pinta o céu de rosa toda manhã.'] },
+  { n: ['Elemarion'], t: ['comum', 'luz'], plan: 'quad', pal: ['#f8fafc', '#6366f1', '#facc15'], f: ['mane', 'halo', 'crystal', 'wings', 'stars'], role: 'leg', tier: 1.1,
+    d: ['A lenda criadora. Dizem que Elemara inteira nasceu de um sonho dela.'] },
 ];
 
 const ROLE = {

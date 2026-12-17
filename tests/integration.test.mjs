@@ -4,6 +4,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { ALL_NEW, CREATOR_FLAG } from '../js/data/legends.js';
 import { MAPS } from '../js/world/maps.js';
 import { SCRIPTS } from '../js/world/story/index.js';
 import { TRAINERS } from '../js/world/trainers.js';
@@ -125,6 +126,9 @@ for (const [file, code] of src) {
   each(/S\.flag\(\s*'([^']+)'/g, (id) => readFlags.add(id));
   each(/S\.(?:run)\(\s*'([^']+)'/g, (id) => check(!!SCRIPTS[id], `${file}: S.run('${id}') sem script`));
 }
+// lendas novas: js/world/story/legends.js liga S.set(l.id) e a flag da lenda criadora a partir dos dados
+for (const l of ALL_NEW) setFlags.add(l.id);
+setFlags.add(CREATOR_FLAG);
 for (const f of readFlags) {
   if (/^selo_/.test(f) || /^bestiario_/.test(f)) continue;
   if (!setFlags.has(f)) warn(`a flag '${f}' é lida mas nunca é ligada por S.set`);

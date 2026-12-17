@@ -4,6 +4,7 @@ import { Audio } from './engine/audio.js';
 import { newState, hasSave, loadSave, writeSave, deleteSave } from './engine/save.js';
 import { prewarm } from './art/gfx.js';
 import { unlockOutfits } from './data/outfits.js';
+import { NEW_LEGENDS, legendAwake, creatorReady, CREATOR_FLAG } from './data/legends.js';
 import { rodFor, rollFish, fishedCount, syncRodItem } from './data/rods.js';
 import { World, DX, DY } from './world/world.js';
 import { MAPS, edgeDestination } from './world/maps.js';
@@ -79,7 +80,25 @@ class Game {
     this.state.time = Math.floor(this.state.time);
     syncRodItem(this.state);
     this.announceOutfits();
+    this.announceLegends();
     return writeSave(this.state);
+  }
+
+  /** Lendas esquecidas despertando (e a lenda criadora): abre a missão e avisa com um balão. */
+  announceLegends() {
+    const st = this.state;
+    const q = st.quests || (st.quests = {});
+    let text = null;
+    if (!q.q_lendas2 && NEW_LEGENDS.some((l) => legendAwake(st, l))) {
+      q.q_lendas2 = 'ativa';
+      text = '★ Nova missão: Lendas esquecidas! Algo despertou em Elemara…';
+    }
+    if (creatorReady(st)) st.flags[CREATOR_FLAG] = true;
+    if (!q.q_criador && creatorReady(st)) {
+      q.q_criador = 'ativa';
+      text = '★ Nova missão: A lenda criadora! Volte para Vila Aurora.';
+    }
+    if (text) setTimeout(() => { Audio.sfx('level'); toast(text, 3600); }, 1400);
   }
 
   /** Roupas novas conquistadas (templos, nível das feras, conquistas): avisa com um balão. */
