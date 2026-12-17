@@ -33,7 +33,7 @@ function studio() {
   return R;
 }
 
-function shoot(obj, size, { yaw = 0, pitch = 0.12, pad = 1.08, ground = true, frames = 0, pose = null } = {}) {
+export function shoot(obj, size, { yaw = 0, pitch = 0.12, pad = 1.08, ground = true, frames = 0, pose = null } = {}) {
   const { renderer, scene, camera } = studio();
   renderer.setSize(size, size, false);
   const holder = new THREE.Group();

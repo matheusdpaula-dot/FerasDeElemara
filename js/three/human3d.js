@@ -72,16 +72,22 @@ export function buildHuman(lookId) {
   torso.scale.set(1.12, TORSO, 1.05);
   torso.position.y = torsoY(0) ;
   body.add(torso);
-  // pescoço
-  body.add(part((B) => B.add(GEO.cyl, L.s, { p: [0, torsoY(0.64), 0], s: [0.055, 0.09, 0.055] })));
+  // pescoço e ombros: uma linha reta de ombro a ombro, onde os braços se encaixam
+  const SHX = 0.148;
+  const SHY = torsoY(0.555);
+  const shirt = lookId === 'scientist' ? '#f8fafc' : L.c;
+  body.add(part((B) => {
+    B.add(GEO.cyl, L.s, { p: [0, torsoY(0.64), 0], s: [0.055, 0.09, 0.055] });
+    B.add(GEO.capsule, shirt, between([-SHX, SHY, -0.005], [SHX, SHY, -0.005], 0.112, 0.1));
+  }));
 
   // braços (pivô no ombro)
   const arms = [];
   for (const x of [0.175, -0.175]) {
     const pivot = new THREE.Group();
-    pivot.position.set(x * 1.02, torsoY(shY - 0.02), 0);
+    pivot.position.set(Math.sign(x) * SHX, SHY - 0.01, 0);
     const arm = part((B) => {
-      B.add(GEO.capsule, lookId === 'scientist' ? '#f8fafc' : L.c, between([0, 0, 0], [x * 0.15, -0.16, 0], 0.085, 0.085));
+      B.add(GEO.capsule, shirt, between([0, -0.045, 0], [x * 0.12, -0.16, 0], 0.1, 0.095));
       B.add(GEO.capsule, L.s, between([x * 0.15, -0.17, 0], [x * 0.2, -0.24, 0.01], 0.055, 0.055));
       B.add(GEO.sphereLo, L.s, { p: [x * 0.21, -0.265, 0.01], s: [0.04, 0.045, 0.03] });
     });
