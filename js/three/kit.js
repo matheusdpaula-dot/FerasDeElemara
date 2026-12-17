@@ -1,6 +1,7 @@
 // Ferramentas comuns dos modelos 3D: montagem de peças coloridas num só desenho (poucas chamadas à placa de
 // vídeo) e materiais compartilhados.
 import * as THREE from '../vendor/three.min.js';
+import { skinMaterial, FUR_SHELLS } from './skin.js';
 
 export { THREE };
 
@@ -13,6 +14,8 @@ const tmpColor = new THREE.Color();
 export class Builder {
   constructor() {
     this.parts = { std: [], gloss: [], glow: [], clear: [] };
+    /** Pele das peças foscas que vierem a seguir (null = lisa comum). Ver skin.js. */
+    this.skin = null;
   }
 
   /** geo: geometria (será clonada); color: '#hex'; m: Matrix4 (ou objeto {p:[x,y,z], r:[x,y,z], s:[x,y,z]}). */
@@ -31,7 +34,8 @@ export class Builder {
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k);
-    this.parts[bucket].push(g);
+    if (bucket === 'std' && this.skin && !LOW) bucket = 'skin:' + this.skin;
+    (this.parts[bucket] ||= []).push(g);
     return g;
   }
 
@@ -40,9 +44,12 @@ export class Builder {
     for (const [bucket, list] of Object.entries(this.parts)) {
       if (!list.length) continue;
       const geo = merge(list);
-      const mesh = new THREE.Mesh(geo, MATS[bucket]());
+      const skin = bucket.startsWith('skin:') ? bucket.slice(5) : null;
+      const mesh = new THREE.Mesh(geo, skin ? skinMaterial(skin) : MATS[bucket]());
       mesh.castShadow = bucket !== 'glow' && bucket !== 'clear';
       group.add(mesh);
+      // pelo: camadas de fios por cima do corpo
+      if (skin === 'fur') for (let k = 1; k <= FUR_SHELLS; k++) group.add(new THREE.Mesh(geo, skinMaterial('fur', k)));
     }
     return group;
   }
@@ -121,12 +128,15 @@ const GEO_LOW = {
 const GEO_HIGH = { ...GEO };
 
 /** Monta modelos com a versão leve das formas básicas. */
+let LOW = false;
 export function lowDetail(fn) {
   Object.assign(GEO, GEO_LOW);
+  LOW = true;
   try {
     return fn();
   } finally {
     Object.assign(GEO, GEO_HIGH);
+    LOW = false;
   }
 }
 

@@ -3,9 +3,10 @@
 // a fera do jogador é espelhada para olhar para a direita.
 import { SPECIES } from '../data/species.js';
 import { ELEMENTS } from '../data/elements.js';
+import { skinOf } from '../data/skins.js';
 
 const OUT = '#1d1b2e';
-const SW = 2.2;
+const SW = 1.7;
 const n = (v) => Math.round(v * 10) / 10;
 
 function hash(str) {
@@ -814,6 +815,76 @@ function emblem(a, types, plan, g, legendary) {
   );
 }
 
+// Textura da pele (pelo, escamas, penas…) por cima das partes do corpo: um padrão repetido, sem contorno.
+function skinPattern(skin, c, seed) {
+  const dk = mix(c.shade, OUT, 0.35);
+  const lt = '#ffffff';
+  const pat = (w, h, body, extra = '') => `<pattern id="tx-§" patternUnits="userSpaceOnUse" width="${w}" height="${h}" ${extra}>${body}</pattern>`;
+  const ln = (d, col, w, op) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" opacity="${op}"/>`;
+  switch (skin) {
+    case 'fur': {
+      // fios curtos e curvos em duas camadas (sombra e brilho), inclinados como pelo assentado
+      let b = '';
+      const strands = [[0.6, 1.2], [3.1, 0.4], [5.2, 2.1], [1.8, 3.6], [4.3, 4.6], [0.4, 5.4], [2.9, 6.3], [5.6, 6.9]];
+      for (const [x, y] of strands) {
+        b += ln(`M ${x} ${y} q 0.5 1.3 1.9 2.2`, dk, 0.45, 0.42);
+        b += ln(`M ${x + 0.8} ${y + 0.1} q 0.4 1 1.5 1.7`, lt, 0.35, 0.36);
+        b += ln(`M ${x + 1.6} ${y - 0.4} q 0.3 0.8 1.1 1.3`, dk, 0.3, 0.3);
+      }
+      return pat(6.4, 7.6, b, `patternTransform="rotate(${Math.round(-25 + seed * 20)})"`);
+    }
+    case 'scale': {
+      // escamas em fileiras desencontradas: sulco escuro embaixo, brilho em cima
+      const sc = (x, y) => ln(`M ${x - 2.3} ${y} a 2.3 2.1 0 0 0 4.6 0`, dk, 0.5, 0.42) + ln(`M ${x - 1.2} ${y - 0.5} a 1.3 1 0 0 1 2.4 0`, lt, 0.4, 0.32);
+      return pat(4.6, 4.2, sc(2.3, 1.2) + sc(0, 3.3) + sc(4.6, 3.3));
+    }
+    case 'feather': {
+      // penas: pontas arredondadas com haste clara e barbas
+      const fe = (x, y) =>
+        ln(`M ${x - 3} ${y} q 3 3.6 6 0`, dk, 0.55, 0.45) + ln(`M ${x} ${y + 1.6} L ${x} ${y - 3}`, lt, 0.35, 0.4) +
+        ln(`M ${x - 1.8} ${y - 0.4} L ${x} ${y + 0.6} L ${x + 1.8} ${y - 0.4} M ${x - 1.6} ${y - 1.6} L ${x} ${y - 0.6} L ${x + 1.6} ${y - 1.6}`, dk, 0.25, 0.28);
+      return pat(6, 6.4, fe(3, 2.2) + fe(0, 5.4) + fe(6, 5.4), 'patternTransform="rotate(-12)"');
+    }
+    case 'chitin':
+      return pat(12, 12, ln('M 0 6 L 12 6', dk, 0.35, 0.22) + ln('M 0 5.2 L 12 5.2', lt, 0.6, 0.18) + `<circle cx="3" cy="2" r="0.35" fill="${dk}" opacity="0.25"/><circle cx="9" cy="9.5" r="0.3" fill="${dk}" opacity="0.25"/>`, 'patternTransform="rotate(80)"');
+    case 'stone':
+      return pat(
+        12,
+        11,
+        ln('M 0 3 L 3.5 3.6 L 5 1.4 L 9 2 L 12 0.8 M 5 1.4 L 6 0 M 3.5 3.6 L 3 7.5 L 7.5 8.5 L 9.5 6 L 12 6.5 M 7.5 8.5 L 8 11 M 0 9 L 3 7.5', dk, 0.5, 0.45) +
+          [[2, 5.5], [7, 4.5], [10, 9.5], [5, 10], [10.5, 3.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="0.45" fill="${dk}" opacity="0.4"/>`).join('') +
+          ln('M 4 4.6 L 6.5 5', lt, 0.4, 0.25),
+      );
+    case 'metal':
+      return pat(
+        10,
+        10,
+        ln('M 0 1.5 L 10 1.5 M 0 4 L 10 4 M 0 6.5 L 10 6.5 M 0 9 L 10 9', lt, 0.25, 0.22) +
+          ln('M 0 0.2 L 10 0.2', dk, 0.45, 0.4) +
+          `<circle cx="2" cy="2.6" r="0.6" fill="${dk}" opacity="0.5"/><circle cx="1.8" cy="2.4" r="0.25" fill="${lt}" opacity="0.6"/>`,
+      );
+    case 'leaf':
+      return pat(8, 8, ln('M 0 8 L 8 0', dk, 0.45, 0.3) + ln('M 2 6 L 0.5 3.5 M 4 4 L 2.5 1.5 M 2 6 L 4.5 7.5 M 4 4 L 6.5 5.5', dk, 0.3, 0.25) + ln('M 0.6 7.6 L 7.6 0.6', lt, 0.25, 0.25));
+    default:
+      // pele lisa e úmida: manchinhas e reflexos
+      return pat(
+        9,
+        8,
+        [[2, 2, 0.9, dk, 0.16], [6.5, 5.5, 1.2, dk, 0.13], [6, 1.6, 0.5, lt, 0.35], [2.6, 6, 0.4, lt, 0.3]]
+          .map(([x, y, r, f, o]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" opacity="${o}"/>`)
+          .join(''),
+      );
+  }
+}
+
+/** Repete cada parte pintada com a cor do corpo, por cima, com a textura da pele (sem contorno). */
+function applySkin(svg) {
+  return svg.replace(/<(path|ellipse|rect)\b([^>]*?)fill="url\(#g([ms])-§\)"([^>]*?)\/>/g, (m, tag, a, _k, b) => {
+    const attrs = (a + b).replace(/\s(stroke|stroke-width|stroke-linejoin|stroke-linecap|opacity)="[^"]*"/g, '');
+    return `${m}<${tag}${attrs} fill="url(#tx-§)" stroke="none"/>`;
+  });
+}
+
 /** O desenho de uma espécie como texto SVG. opts.back espelha (fera do jogador). */
 /** Tira atributos repetidos numa mesma etiqueta (fica o primeiro, como o navegador já mostrava): SVG com atributo
  * repetido não abre como imagem. */
@@ -867,7 +938,13 @@ export function creatureSVG(speciesId, opts = {}) {
   const fills = [[main, 'gm'], [shade, 'gs']];
   if (!/^#?f{3,6}$/i.test(detail)) fills.push([detail, 'gd']);
   for (const [col, gid] of fills) inner = inner.split(`fill="${col}"`).join(`fill="url(#${gid}-§)"`);
-  let defs = gradDefs('§', c);
+  // contorno no tom escuro da própria cor (mais natural que o traço preto)
+  inner = inner
+    .split(`fill="url(#gm-§)" stroke="${OUT}"`).join(`fill="url(#gm-§)" stroke="${mix(main, OUT, 0.62)}"`)
+    .split(`fill="url(#gs-§)" stroke="${OUT}"`).join(`fill="url(#gs-§)" stroke="${mix(shade, OUT, 0.6)}"`)
+    .split(`fill="url(#gd-§)" stroke="${OUT}"`).join(`fill="url(#gd-§)" stroke="${mix(detail, OUT, 0.55)}"`);
+  inner = applySkin(inner);
+  let defs = gradDefs('§', c) + skinPattern(skinOf(sp), c, seed);
   if (sp.legendary) defs += `<radialGradient id="aura-§"><stop offset="0" stop-color="${detail}"/><stop offset="1" stop-color="${detail}" stop-opacity="0"/></radialGradient>`;
   const shadow = `<ellipse class="crt-shadow" cx="50" cy="90" rx="${n(shadowW)}" ry="${n(a.float ? 3 : 4)}" fill="url(#sh-§)"/>`;
   defs += `<radialGradient id="sh-§"><stop offset="0" stop-color="#000" stop-opacity="0.32"/><stop offset="0.7" stop-color="#000" stop-opacity="0.16"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`;

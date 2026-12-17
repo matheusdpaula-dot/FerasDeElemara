@@ -2,6 +2,7 @@
 // detalhes (feats) e estágio de evolução (growth). A fera olha para +X; o chão fica em y = 0.
 import { SPECIES } from '../data/species.js';
 import { ELEMENTS } from '../data/elements.js';
+import { skinOf } from './skin.js';
 import { THREE, Builder, GEO, mat, between, roundedBox, extruded, starPts, gearPts, BOLT_PTS, mix, lum, hash } from './kit.js';
 
 const OUT = '#1d1b2e';
@@ -473,7 +474,9 @@ export function buildCreature(speciesId, opts = {}) {
   const g = sp.growth;
   const flying = sp.plan === 'bird' && (g >= 0.85 || sp.legendary || (sp.types.includes('vento') && g >= 0.5));
   const fn = PLANS[sp.plan] || PLANS.blob;
+  B.skin = skinOf(sp);
   const a = fn(B, g, c, sp.plan === 'bird' ? flying : sp.feats);
+  B.skin = null;
   for (const f of sp.feats) if (FEATS[f] && f !== 'flame') FEATS[f](B, a, c, g);
   if (sp.feats.includes('flame')) FEATS.flame(B, a, c, g);
   const el = ELEMENTS[sp.types[0]];
