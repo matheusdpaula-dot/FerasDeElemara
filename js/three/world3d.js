@@ -679,7 +679,11 @@ export class World3D {
     if (typeof look === 'string' && look.startsWith('mon:')) {
       const c = lowDetail(() => buildCreature(look.slice(4)));
       c.rotation.y = -Math.PI / 2; // o modelo olha para +X; aqui "baixo" é olhar para a câmera
-      c.scale.multiplyScalar(e.follower ? 0.95 : 1.15);
+      if (e.follower) {
+        // acompanhante: normaliza pelo tamanho real do modelo (feras grandes não ficam gigantes)
+        const size = new THREE.Box3().setFromObject(c).getSize(new THREE.Vector3());
+        c.scale.multiplyScalar(Math.min(0.78 / Math.max(0.01, size.y), 0.92 / Math.max(0.01, size.x, size.z)));
+      } else c.scale.multiplyScalar(1.15);
       obj = new THREE.Group();
       obj.add(c);
       obj.userData.float = c.userData.float;
