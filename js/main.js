@@ -692,55 +692,6 @@ class Game {
     else if (btn === 'start') this.openMenu();
   }
 
-  // ------------------------------------------------------------------ créditos
-
-  credits() {
-    return new Promise((resolve) => {
-      const st = this.state;
-      const inicial = st.vars.inicial && SPECIES[st.vars.inicial] ? SPECIES[st.vars.inicial].name : 'sua fera';
-      const lead = st.party[0] ? st.party[0].species : st.vars.inicial || 'fagulim';
-      const block = (title, ...lines) => `<div class="cr-block"><div class="cr-title">${esc(title)}</div>${lines.map((l) => `<div>${esc(l)}</div>`).join('')}</div>`;
-      const el = document.createElement('div');
-      el.className = 'credits';
-      el.innerHTML = `<div class="cr-roll">
-        <div class="cr-logo">Feras de Elemara</div>
-        <div class="cr-art">${creatureSVG(lead)}</div>
-        ${block('Estrelando', st.name, `e ${inicial}`)}
-        ${block('A rival mais dramática de Elemara', 'Lia — Campeã por cinco minutos inteiros')}
-        ${block('Pesquisa, chá e conselhos não pedidos', 'Anciã Íris', 'Téo, o assistente das estatísticas')}
-        ${block('Cuidando de tudo lá em casa', 'Mãe')}
-        ${block('Os Guardiões', 'Brisa, do Vento', 'Marina, da Maré', 'Hélio, da Geada (que rima até dormindo)', 'Duna, das Areias', 'Morvan, da Névoa', 'Ígnea, da Brasa')}
-        ${block('Os Mestres da Torre', 'Mestra Celeste', 'Mestre Ferro', 'Mestra Umbra', 'Grão-Mestre Aurélio')}
-        ${block('A ex-Ordem do Eclipse', 'Mestra Nyx', 'Comandante Rasgo e seus lanches', 'Tenente Cinza (99,7% arrependido)', 'Sargento Fumaça, que ainda tem medo de vento', 'Os recrutas, agora em busca de um emprego melhor')}
-        ${block('E também', 'Seu Zé e o Moinho', 'Inventor Pistão e o Farol', 'Vô Bóris e seu cachecol', 'Dra. Sálvia', 'Mineira Dalva', 'e todas as 108 feras de Elemara')}
-        ${block('Jogo', 'Feras de Elemara — uma aventura original', `Tempo de jogo: ${fmtTime(st.time)}`, `Feras capturadas: ${Object.keys(st.caught).length} de 108`)}
-        <div class="cr-end">Obrigado por jogar!</div>
-      </div>`;
-      $('#overlay').appendChild(el);
-      Audio.play('ending');
-      const roll = el.querySelector('.cr-roll');
-      let done = false;
-      const finish = () => {
-        if (done) return;
-        done = true;
-        pop();
-        el.remove();
-        resolve();
-      };
-      let fast = false;
-      const pop = Input.push((btn) => {
-        if (btn !== 'a' && btn !== 'b') return;
-        if (roll.classList.contains('ended')) return finish();
-        // A/B acelera (ou volta ao normal) sem pular o texto
-        fast = !fast;
-        const anim = roll.getAnimations ? roll.getAnimations()[0] : null;
-        if (anim) anim.playbackRate = fast ? 5 : 1;
-      });
-      el.addEventListener('click', () => roll.classList.contains('ended') && finish());
-      roll.addEventListener('animationend', () => roll.classList.add('ended'));
-    });
-  }
-
   // ------------------------------------------------------------------ início
 
   async titleScreen() {

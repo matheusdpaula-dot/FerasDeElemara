@@ -258,7 +258,6 @@ export function makeS(game, ctx = {}) {
     hideMon() {
       hideMonCard();
     },
-    credits: () => game.credits(),
     async askName() {
       let name = '';
       while (!name) name = (await promptText('Qual é o seu nome?', '', 10)).trim();

@@ -1211,7 +1211,6 @@ export const SCRIPTS = {
     await S.say('Todo mundo junto! Um, dois, três… XIIIIS!', TEO);
     S.sfx('select');
     await S.fade(true, 600);
-    await S.credits();
 
     // ----- de volta para casa
     await S.warp('aurora_casa', 5, 4, 'up');

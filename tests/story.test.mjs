@@ -179,7 +179,7 @@ await step('Mestre Ferro', 'mestre_ferro', 'torre2', F('torre2_ok'), { npc: 'mes
 await step('Mestra Umbra', 'mestra_umbra', 'torre3', F('torre3_ok'), { npc: 'mestre' });
 await step('Grão-Mestre', 'grao_mestre', 'torre4', F('torre4_ok'), { npc: 'mestre' });
 await step('Lia no topo', 'lia_final', 'torre5', F('campeao'), { npc: 'lia_topo' });
-check(log.some((l) => l[0] === 'credits'), 'não houve créditos');
+check(!log.some((l) => l[0] === 'credits'), 'créditos ainda aparecem');
 check(state.quests.q_eclipse === 'feita', 'missão do Eclipse não concluída');
 check(state.quests.q_torre === 'feita', 'missão da Torre não concluída');
 
